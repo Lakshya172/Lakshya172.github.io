@@ -1,13 +1,15 @@
 """Case files. Each step pairs a diagram label with its explanation."""
 cases = [
     dict(
+        decision="I built a 15,000-line Python service and recorded 30 architecture decisions. Fitting a text model on every request repeated the most expensive shared work. A SHA-256 digest of the catalogue identifies the fitted model in a thread-safe LRU cache. A lock protects lookups and eviction. Fitting happens outside it, so simultaneous misses can duplicate work while unrelated requests proceed.",
+        lesson="A cache hit must leave the verdict unchanged. I test reuse, changes to the catalogue and concurrent requests. Only catalogue data belongs in the cache.",
         id="eligicore", name="EligiCore", date="Sep – Nov 2026", role="Developer",
         kind="Job eligibility API", stack="Python · FastAPI · React",
         repo="eligicore", result="3,030 tests", figure="Trefoil",
         summary="A matching engine that separates the jobs you qualify for from the ones that fit your skills.",
         problem="A resume can match every keyword and still miss a hard requirement. I wanted applicants to see the reason before spending time on an application.",
         flow=[
-            ("Resume", "I built a React client and nine FastAPI endpoints. Pydantic checks incoming data and returns structured errors."),
+            ("Resume", "I extract structured candidate data from PDF and DOCX resumes. I built a React and TypeScript client and nine FastAPI endpoints. Pydantic checks incoming data and returns structured errors."),
             ("Eligibility", "The rules check eligibility independently of the similarity score. A high match cannot override a requirement."),
             ("Ranking", "TF-IDF and cosine similarity rank matches. I cache the catalogue vectorizer by content fingerprint and transform each candidate separately."),
             ("Storage", "SQLAlchemy supports SQLite and PostgreSQL. Six Alembic migrations track changes to the schema."),
@@ -16,13 +18,15 @@ cases = [
         tags="FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, scikit-learn, pytest, React",
     ),
     dict(
+        decision="I worked on input consistency and the execution permit. The team compared ONNX Runtime Web outputs on WebGPU and WebAssembly. Bisecting the vision graph isolated a WebGPU error in DequantizeLinear. A one-node reproducer exposed the fault without loading the entire model.",
+        lesson="Mutation tests caught 14 of 16 injected faults. The two misses illustrate why I check whether tests fail when a safeguard breaks. For inference, I compare input bytes before investigating model weights.",
         id="pratibimb", name="PratiBimb", date="Sep – Oct 2026", role="Team project",
         kind="Privacy-first browser agent", stack="TypeScript · Python · ONNX",
         repo="pratibimb", result="150+ commits", figure="Orbit",
         summary="An AI browser agent that keeps private values on the device while a remote planner works with placeholders.",
         problem="A browser agent needs context to act, but a form can contain personal details. And between checking a button and clicking it, the page can change.",
         flow=[
-            ("Perception", "Local models interpret the page. I fixed a Python and TypeScript rounding mismatch that changed up to 25.7% of model input."),
+            ("Perception", "Local models interpret the page. I fixed a Python and TypeScript rounding mismatch that changed up to 25.7% of input bytes at 1280 × 721. Python rounded a half pixel to 360 and JavaScript rounded it to 361."),
             ("Redaction", "The team’s privacy layer replaces sensitive spans with typed placeholders. Real values stay on the client."),
             ("Planner", "The planner works with the masked representation. The client resolves placeholders locally at execution time."),
             ("Permit", "I built the click safety gate. A permit expires, works once, and is bound to the exact element that passed the check."),
@@ -32,10 +36,13 @@ cases = [
         extra=("Memory experiment", "https://github.com/Lakshya172/pratibimb/commit/7ebe99f011aadccc0068dba6795c0fc332700660"),
     ),
     dict(
-        id="cartograph", name="Cartograph", date="Dec 2026 – present", role="Core team · Security & bug fixes",
+        decision="I traced the CI warning to the review inputs and corrected the CLI documentation. Excluding a directory would let a contributor conceal new code there. Following a symbolic link could direct the cleanup outside the checkout. My helper refuses links at every path component and only removes the two known byte sequences at their expected paths.",
+        lesson="A review can lose information even when a command succeeds. I now check both revisions before interpreting an empty diagnostics list.",
+        visual="""<div class="visual"><table><caption>Parse failures in CLI reports</caption><thead><tr><th>Before</th><th>After</th><th>Top-level errors</th></tr></thead><tbody><tr><td>Clean</td><td>Clean</td><td>None</td></tr><tr><td>Failed</td><td>Clean</td><td>None</td></tr><tr><td>Clean</td><td>Failed</td><td>After</td></tr><tr><td>Failed</td><td>Failed</td><td>After</td></tr></tbody></table></div>""",
+        id="cartograph", name="Cartograph", date="Dec 2026 – Present", role="Core Team Member, Security &amp; Bug Fixes",
         kind="Code analysis & CI", stack="Node.js · GitHub Actions",
         repo="cartograph", result="4 parse cases", figure="Interlock",
-        summary="A fix for a code review workflow that marked every pull request as incomplete.",
+        summary="My fix for a Rust code-analysis engine’s review workflow that marked every pull request as incomplete.",
         problem="Cartograph traces links between frontend, API and database code. Two intentionally invalid UTF-8 test fixtures made its own review bot flag both versions of every change.",
         flow=[
             ("Checkout", "I kept the helper in the trusted checkout so code supplied by a fork cannot replace the workflow logic."),
@@ -48,15 +55,17 @@ cases = [
         extra=("Merged PR #291", "https://github.com/Rexy-5097/cartograph/pull/291"),live="https://cartograph.co.in/",
     ),
     dict(
-        id="rinky", name="Rinky Jewellers", date="Aug 2026 – present", role="Freelance full-stack developer",
+        decision="I manage deployment and maintenance as well as the storefront. Staff need full product records for editing, while a shopper browsing the collection only needs previews. I separated the list response from the detail view and addressed the database sort independently.",
+        lesson="An index changed how the database found products. Field selection changed what the browser received. Measuring them separately helped me explain the outage and the smaller response to the client.",
+        id="rinky", name="Rinky Jewellers", date="Aug 2026 – Present", role="Freelance Full-Stack Developer",
         kind="Production storefront", stack="Node.js · Express · MongoDB",
         repo="rinky-commerce-engine", result="53 → 6.6 MB", figure="Helix",
-        summary="A jewellery catalogue for a Kanpur business and the production fix that brought it back online.",
+        summary="I built and maintain the online shop and product management tools for a Kanpur jeweller.",
         problem="The store serves more than 60 products. During an outage, I traced the catalogue failure to MongoDB’s 32 MB in-memory sort limit.",
         flow=[
             ("Storefront", "I run the store backend on Render with a health check. The catalogue and admin interface use 31 Express REST endpoints."),
             ("Access", "I implemented bcrypt hashing, database-backed sessions and role checks. Login is limited to 20 requests per 15 minutes. Brevo handles verification and recovery email."),
-            ("Query", "I added an index to support the sort and trimmed the catalogue query so it returned less data."),
+            ("Query", "I indexed createdAt in descending order so MongoDB could read products newest first. I also limited the list query to the fields shown in the catalogue."),
             ("Response", "At the time of the fix, the response fell from 53 MB to 6.6 MB. The payload measurement is separate from the database’s sort memory limit."),
         ],
         check="I compared the catalogue response size before and after the change. The reduction was about 88%. This measures bytes transferred, not a latency benchmark.",

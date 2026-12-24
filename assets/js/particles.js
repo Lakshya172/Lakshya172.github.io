@@ -18,7 +18,7 @@ void main(){
  float id=float(gl_VertexID),time=motion.x;
  float u=fract(id*.61803399);
  float seed=hash(id+1.), j=hash(id+17.);
- float lane=floor(j*46.)/46.;
+ float lane=floor(j*64.)/64.;
  float t=TAU*u+time*.115;
  float v=lane*TAU+time*.27+sin(3.*t+time*.33)*.65;
  float s=sin(t),c=cos(t);
@@ -26,7 +26,7 @@ void main(){
  float wave=sin(3.*t+time*.48);
  float w=.82+.25*wave;
  float loose=pow(seed,12.);
- float width=(.55+.037*sin(12.*v+time)+.33*loose)*w;
+ float width=(.58+.075*sin(6.*v+time)+.12*loose)*w;
  vec3 strand=vec3(r*cos(v),sin(v))*width;
  vec3 a=vec3(r2*(1.98+.74*cos(3.*t)),1.26*sin(3.*t)) + vec3(r2*cos(v),sin(v))*width;
  vec3 b=vec3(r*(2.22+.16*wave),sin(3.*t+time*.26)*1.12)+strand*1.35;
@@ -34,7 +34,7 @@ void main(){
  vec3 e=vec3(2.4*c,1.96*s,1.7*sin(2.*t+time*.27))+vec3(r*cos(v),sin(v))*(.38+.66*abs(cos(v)));
  vec3 p=mat4x3(a,b,e,d)*form;
  varNoise
- p+=vec3(seed-.5,hash(id+29.)-.5,hash(id+45.)-.5)*(.012+loose*.39);
+ p+=vec3(seed-.5,hash(id+29.)-.5,hash(id+45.)-.5)*(.006+loose*.17);
  p.yz=turn(.5+motion.z+.19*sin(.23*time))*p.yz;
  p.xz=turn(-.19+motion.y+.23*cos(time*.26))*p.xz;
  p.xy=turn(.63+motion.w+.13*sin(.19*time))*p.xy;
@@ -57,10 +57,10 @@ out vec4 result;
 void main(){
  vec2 q=gl_PointCoord*2.-1.;
  float profile=max(0.,1.-dot(q,q));
- vec3 dusk=mix(vec3(.008,.09,.78),vec3(.56,.91,1.),tone*tone);
+ vec3 dusk=mix(vec3(.045,.19,.38),vec3(.84,.96,1.),tone*tone);
  vec3 day=mix(vec3(.13,.52,1.),vec3(.004,.07,.54),tone);
  float alpha=min(1.,profile*light*mix(1.42,.96,style.z));
- result=vec4(mix(dusk,day,style.z)*alpha,alpha*mix(.22,1.,style.z));
+ result=vec4(mix(dusk,day,style.z)*alpha,alpha*mix(.64,1.,style.z));
 }`;
 const noise = `
   float n=sin(dot(p,vec3(2.3,1.8,1.1))+time*.44);
@@ -82,7 +82,7 @@ export function particles(gl) {
   try {
     shader(
       gl.VERTEX_SHADER,
-      vertex.replace("varNoise", "if(style.w>0.){" + noise + "}"),
+      vertex.replace("varNoise", "if(style.w>1.){" + noise + "}"),
     );
     shader(gl.FRAGMENT_SHADER, fragment);
     gl.linkProgram(program);
@@ -92,6 +92,9 @@ export function particles(gl) {
     gl.deleteProgram(program);
     throw error;
   }
+  const radius = [2.9, 2.35, 1.95, 1.72],
+    opacity = [1.35, 1.18, 1.07, 1],
+    counts = [8000, 18000, 36000, 58000];
   gl.useProgram(program);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -116,12 +119,12 @@ export function particles(gl) {
       gl.uniform2f(pointer, px, py);
       gl.uniform4f(
         style,
-        (size / 540) * [2.8, 2.08, 1.72][level],
-        [1.35, 1.12, 1][level],
+        (size / 540) * radius[level],
+        opacity[level],
         day,
         level,
       );
-      gl.drawArrays(gl.POINTS, 0, [9200, 26000, 58000][level]);
+      gl.drawArrays(gl.POINTS, 0, counts[level]);
     },
   };
 }

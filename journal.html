@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Journal — Lakshya Agarwal</title><meta name="description" content="Learning notes on Raft, databases, concurrency and API design.">
 <link rel="canonical" href="https://lakshya172.github.io/journal.html"><meta name="theme-color" content="#040915">
 <meta property="og:title" content="Journal — Lakshya Agarwal"><meta property="og:description" content="Learning notes on Raft, databases, concurrency and API design.">
@@ -12,17 +12,18 @@
 <link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
 <header><div class="wrap bar">
 <a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt="">Lakshya Agarwal</a>
 <nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
-<div class="tools"><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
 <a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
 <button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
 </div></header>
 <main id="main" class="wrap"><section class="lead"><div class="label">Learning journal</div><h1>Field notes<span>.</span></h1><p>Short explanations of systems concepts I’m studying.</p></section><section class="block" id="notes"><h2>Systems</h2><div><article><small>Note 01</small><h3>Raft elections in Rust</h3><p>A follower starts an election when its timer expires. Randomizing the timeout makes split votes less likely. After a crash, a node must still remember its term and vote so it cannot vote twice in one term.</p></article><article><small>Note 02</small><h3>B-trees and LSM-trees</h3><p>A B-tree updates pages in place. An LSM-tree batches writes into sorted runs. That shifts some work to compaction, where merging repeated versions of a key can multiply the number of bytes written.</p></article><article><small>Note 03</small><h3>Node.js under load</h3><p>Many concurrent requests can hold large objects alive at once. I’d compare heap growth after collection with event-loop delay and tail latency before changing the heap limit.</p></article><article><small>Note 04</small><h3>gRPC and REST</h3><p>To isolate serialization costs, compare the same payload over reused connections. Then include client generation, browser support and debugging in the decision. A faster encoder alone says little about end-to-end latency.</p></article></div></section></main>
 <footer id="contact"><div class="wrap" id="reach">
-<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2>
-<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf">Resume PDF <span aria-hidden="true">↗</span></a></div>
-<div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
 </div></footer></body></html>

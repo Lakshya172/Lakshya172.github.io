@@ -61,7 +61,7 @@ try {
     );
     if (name === "index")
       assert(
-        ["high", "balanced", "low"].includes(
+        ["ultra", "high", "balanced", "low"].includes(
           await p.locator(".stage").getAttribute("data-quality"),
         ),
       );
@@ -77,6 +77,13 @@ try {
     );
     await p.click(".theme");
     await p.waitForTimeout(450);
+    for (const lab of await p.locator(".lab").all()) {
+      await lab.locator("input").first().focus();
+      await p.keyboard.press("ArrowRight");
+      assert(await lab.locator("p.s2").isVisible());
+      await p.keyboard.press("ArrowLeft");
+    }
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     if (name === "work") {
       for (const el of await p.locator(".case").all()) {
         await el.scrollIntoViewIfNeeded();
@@ -92,8 +99,13 @@ try {
       await shot("case");
       await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     }
-    for (const width of [2560, 1280, 820, 390, 320, 1440]) {
-      await p.setViewportSize({ width, height: width <= 390 ? 844 : 960 });
+    for (const width of [
+      2560, 1920, 1366, 1280, 1024, 820, 768, 390, 360, 320, 1440,
+    ]) {
+      await p.setViewportSize({
+        width,
+        height: width <= 390 ? 844 : width === 1366 ? 768 : 960,
+      });
       await p.waitForTimeout(100);
       assert(
         await p.evaluate(
@@ -101,6 +113,14 @@ try {
         ),
         name + width,
       );
+      await p.click(".theme");
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        name + " light " + width,
+      );
+      await p.click(".theme");
       if (width === 390) {
         await shot(name + "-mobile");
         await p.click(".theme");
@@ -120,6 +140,28 @@ try {
     const [file, hash] = href.slice(base.length).split("#");
     assert(existsSync(file), file);
     if (hash) assert(ids[file].includes(hash), href);
+  }
+  // An opaque bar must clear the content on descent, including on touch screens.
+  for (const width of [390, 1366]) {
+    await p.setViewportSize({ width, height: 768 });
+    await p.goto(base);
+    const scroll = async (top) =>
+      p.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
+    await scroll(600);
+    await p.waitForFunction(
+      () =>
+        document.querySelector("header").getBoundingClientRect().bottom <= 0,
+    );
+    await scroll(500);
+    await p.waitForFunction(
+      () => document.querySelector("header").getBoundingClientRect().top === 0,
+    );
+    await scroll(900);
+    await p.waitForSelector("header.away");
+    await p.locator(".brand").focus();
+    await p.waitForFunction(
+      () => document.querySelector("header").getBoundingClientRect().top === 0,
+    );
   }
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {
@@ -182,6 +224,7 @@ try {
   await shot("selected");
   await p.click('a[href="work.html#eligicore"]');
   assert(p.url().endsWith("#eligicore"));
+  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await p.click(".theme");
   await p.goto(base + "about.html");
   assert.equal(await p.locator(".theme").getAttribute("aria-pressed"), "true");
