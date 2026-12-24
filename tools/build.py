@@ -1,0 +1,153 @@
+"""Render the GitHub Pages root with Python 3.10+ and no third-party packages."""
+from html import escape
+from pathlib import Path
+from projects import cases
+
+root = Path(__file__).resolve().parents[1]
+pdf = "assets/files/lakshya-agarwal-resume.pdf"
+email = "agarwallakshya172@gmail.com"
+github = "https://github.com/Lakshya172"
+linkedin = "https://www.linkedin.com/in/lakshyaagarwal17/"
+base = "https://lakshya172.github.io/"
+pages = {"index":"Home","work":"Work","about":"About","journal":"Journal","resume":"Resume"}
+arrow = '<span aria-hidden="true">↗</span>'
+
+
+def link(label, url):
+    return f'<a class="textlink" href="{escape(url)}">{label} {arrow}</a>'
+
+
+def render(page, desc, content):
+    nav = ""
+    for slug,label in pages.items():
+        current = ' aria-current="page"' if page == slug else ""
+        nav += f'<a href="{slug}.html"{current}>{label}</a>'
+    title = ("Lakshya Agarwal — Backend & Full-Stack Developer" if page=="index"
+             else pages[page]+" — Lakshya Agarwal").replace("&","&amp;")
+    url = base + ("" if page=="index" else page+".html")
+    desc = escape(desc)
+    html = f"""<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title><meta name="description" content="{desc}">
+<link rel="canonical" href="{url}"><meta name="theme-color" content="#101010">
+<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
+<meta property="og:type" content="website"><meta property="og:url" content="{url}">
+<meta property="og:image" content="{base}assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt="">Lakshya Agarwal</a>
+<nav id="nav-links" aria-label="Main">{nav}</nav>
+<a class="btn small" href="#contact">Contact {arrow}</a>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap">{content}</main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2>
+<div class="links">{link(email,"mailto:"+email)}{link("GitHub",github)}{link("LinkedIn",linkedin)}{link("Resume PDF",pdf)}</div>
+<div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>"""
+    (root/(page+".html")).write_text(html+"\n", encoding="utf8")
+
+
+def heading(label,title,summary):
+    return f'<section class="lead"><div class="label">{label}</div><h1>{title}<span>.</span></h1><p>{summary}</p></section>'
+
+
+def section(anchor,title,body):
+    return f'<section class="block" id="{anchor}"><h2>{title}</h2><div>{body}</div></section>'
+
+
+def item(title, detail, date=""):
+    return f'<article><small>{date}</small><h3>{title}</h3><p>{detail}</p></article>'
+
+
+def experience():
+    return section("experience","Experience","".join(
+        item(f'<a href="work.html#{c["id"]}">{c["name"]} {arrow}</a>',
+             c["summary"],c["date"]+" · "+c["role"]) for c in cases[2:]))
+
+
+skills = [
+    ("Backend &amp; APIs","Node.js, Express.js, FastAPI, Pydantic, REST, HTTP, JSON, OpenAPI"),
+    ("Data &amp; performance","PostgreSQL, SQLite, MongoDB, SQLAlchemy, data modelling, indexing, query tuning and migrations"),
+    ("Security","Authentication, sessions, bcrypt, role-based access, input validation and rate limiting"),
+    ("Testing &amp; delivery","Unit and integration tests, pytest, Vitest, Playwright, GitHub Actions, Render, Linux, WSL2, Git, GitHub and Claude Code"),
+    ("Machine learning","scikit-learn, ONNX Runtime Web, llama.cpp and browser inference"),
+    ("Languages","JavaScript, TypeScript, Python, SQL, Java and C++"),
+    ("Foundations","DBMS, networks, operating systems, data structures, algorithms and OOP"),
+    ("Collaboration","Technical writing, ownership, problem-solving, communication and teamwork"),
+]
+expertise = section("skills","Technical expertise","".join(item(*s) for s in skills))
+education = section("education","Education",
+    item("Lovely Professional University","B.Tech in Computer Science and Engineering · CGPA 8.38","Aug 2024 – Jun 2028 · Punjab")+
+    item("Gulmohar Public School","Class XII · 71% (2023) &nbsp; / &nbsp; Class X · 90% (2021)","Apr 2020 – Mar 2023 · Kanpur"))
+awards = section("credentials","Milestones",
+    item("Smart India Hackathon","Final round with PratiBimb among 1,100+ teams.","Sep 2026")+
+    item("ISRO Bharatiya Antariksh Hackathon","Finalist","Aug 2026")+
+    item("Certificates","Programming in Java · iamneo, May 2026<br>Data Structures and Algorithms · iamneo, Jan 2026<br>Python · Coding Tantra, Dec 2025","LPU"))
+
+def diagram(c):
+    return '<div class="flow" aria-label="Architecture steps" role="group">'+''.join(
+        f'<details name="{c["id"]}-steps" {"open" if i==1 else ""}><summary>0{i} &nbsp; {name}</summary><p>{detail}</p></details>'
+        for i,(name,detail) in enumerate(c["flow"],1))+'</div>'
+
+
+def case(i,c):
+    links = link("GitHub",github+"/"+c["repo"])
+    if "extra" in c:
+        links += link(*c["extra"])
+    if "live" in c:
+        links += link("Live site",c["live"])
+    return f"""<section class="case" id="{c['id']}">
+<div><small>0{i} / {c['kind']}</small><h2>{c['name']}</h2>
+<p>{c['role']}<br>{c['date']}</p><div class="links">{links}</div></div>
+<div><h3>{c['summary']}</h3><p>{c['problem']}</p>
+<h4>Architecture · select a step</h4>{diagram(c)}
+<h4>Verification</h4><strong>{c['result']}</strong><p>{c['check']}</p>
+<p class="tags">{c['tags']}</p></div></section>"""
+
+
+rows = "".join(f"""<a class="row" href="work.html#{c['id']}"><small>0{i}</small>
+<div><h3>{c['name']}</h3><p>{c['kind']}</p></div><div class="stack">{c['stack']}</div>
+<b>{c['result']}</b>{arrow}</a>""" for i,c in enumerate(cases,1))
+hero = f"""<section class="hero" id="intro"><div class="copy">
+<div class="label">Backend &amp; full-stack developer</div>
+<h1><span>Lakshya</span> <span>Agarwal<i>.</i></span></h1>
+<p>I build APIs, tune databases and make browser agents safer. Based in Kanpur, India.</p>
+<div class="actions"><a class="btn primary" href="#work">View work <span>↓</span></a>
+<a class="btn" href="resume.html">Resume {arrow}</a></div></div>
+<figure><div class="stage"><img src="assets/trefoil.webp" width="800" height="800" alt="A copper knot made of closely spaced metal ribs" fetchpriority="high"></div>
+<figcaption hidden><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
+<section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2>{link("All case studies","work.html")}</div>{rows}</section>"""
+render("index","Lakshya Agarwal builds backend systems and AI tools. Explore four engineering case studies, experience and resume.",
+       hero+'<div id="record">'+experience()+'</div>'+section("engineer","About me",'<p id="method">I study computer science at Lovely Professional University. My favorite debugging question is simple. What changed between a working request and a failing one?</p>'+link("More about me","about.html")))
+archive = section("archive","Earlier work",
+    '<div id="attendance">'+item("Facial Attendance System","An early local prototype using OpenCV, scikit-learn and CSV check-ins. "+link("Repository",github+"/Attendence-System"))+'</div>'+
+    '<div id="adityanet">'+item("AdityaNet","Contributor to the Astro interface and verification checks for Aditya-L1 research data.")+'</div>'+
+    '<div id="astra">'+item("ASTRA","Contributor to a stellar transient classification project using ONNX inference and WebGL visualisation.")+'</div>')
+render("work","Engineering case studies covering APIs, on-device inference, CI security and database performance.",
+       heading("Engineering case studies","Selected work","Explore a project, then open each step to follow the data through the system.")+
+       '<nav class="jump" aria-label="Projects">'+''.join(f'<a href="#{c["id"]}">{c["name"]}</a>' for c in cases)+'</nav>'+
+       "".join(case(i,c) for i,c in enumerate(cases,1))+archive+'<div id="stack">'+expertise+'</div>')
+render("about","Lakshya Agarwal’s background, experience, education and engineering interests.",
+       '<div id="profile">'+heading("About me","Lakshya Agarwal","I’m a computer science student from Kanpur. I work on backend systems and the parts of AI applications that decide what software is allowed to do.")+'</div>'+
+       section("interests","How I work",item("Start with a failing case","A store outage taught me to distinguish database memory from network payload. Measuring both made the right fix much clearer.")+
+               item("Test the boundary","In PratiBimb, the page can change while a model is deciding where to click. I focus on the gap between permission and action, especially when tasks run concurrently."))+
+       experience()+expertise+education+awards)
+render("resume","Read or download Lakshya Agarwal’s resume, including experience, projects, skills and education.",
+       '<div id="target">'+heading("Resume","Lakshya Agarwal","Backend &amp; full-stack developer · Kanpur, India")+
+       f'<div class="actions"><a class="btn primary" href="{pdf}" download>Download PDF ↓</a>{link("Open PDF",pdf)}</div><div class="links">{link(email,"mailto:"+email)}{link("+91 9557505737","tel:+919557505737")}{link("GitHub",github)}{link("LinkedIn",linkedin)}</div></div>'+
+       experience()+section("projects","Projects","".join(item(c["name"],c["summary"]+" "+c["check"]+" "+link("Case study","work.html#"+c["id"]),c["date"]) for c in cases[:2]))+expertise+awards+education)
+notes=[
+    ("Raft elections in Rust","A follower starts an election when its timer expires. Randomizing the timeout makes split votes less likely. After a crash, a node must still remember its term and vote so it cannot vote twice in one term."),
+    ("B-trees and LSM-trees","A B-tree updates pages in place. An LSM-tree batches writes into sorted runs. That shifts some work to compaction, where merging repeated versions of a key can multiply the number of bytes written."),
+    ("Node.js under load","Many concurrent requests can hold large objects alive at once. I’d compare heap growth after collection with event-loop delay and tail latency before changing the heap limit."),
+    ("gRPC and REST","To isolate serialization costs, compare the same payload over reused connections. Then include client generation, browser support and debugging in the decision. A faster encoder alone says little about end-to-end latency."),
+]
+render("journal","Learning notes on Raft, databases, concurrency and API design.",
+       heading("Learning journal","Field notes","Short explanations of systems concepts I’m studying.")+
+       section("notes","Systems","".join(item(*n,f"Note 0{i}") for i,n in enumerate(notes,1))))

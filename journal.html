@@ -1,173 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Journal — Lakshya Agarwal</title>
-<meta name="description" content="Technical notes and study summaries written while learning distributed systems, storage engines, runtime performance, and API architecture.">
-<meta name="theme-color" content="#070b12">
-
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%2338bdf8' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap">
-<script>document.documentElement.classList.add("js");</script>
-<link rel="stylesheet" href="./assets/css/site.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main">Skip to content</a>
-
-<header class="nav">
-  <div class="nav-inner">
-    <a class="brand" href="./index.html">
-      <span class="mark" aria-hidden="true"></span>
-      Lakshya Agarwal
-    </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
-    <nav class="nav-links" id="nav-links" aria-label="Primary">
-      <a href="./index.html">Home</a>
-      <a href="./work.html">Work</a>
-      <a href="./journal.html" aria-current="page">Journal</a>
-      <a href="./about.html">About</a>
-      <a href="./resume.html">Resume</a>
-    </nav>
-  </div>
-</header>
-
-<main id="main">
-
-  <section class="hero short">
-    <div class="hero-inner shell">
-      <div class="kicker" data-reveal="line">
-        <span class="num">JOURNAL</span>
-        <span class="rule" aria-hidden="true"></span>
-      </div>
-      <h1 class="display" data-reveal="line" style="--reveal-delay:80ms">Notes while learning.</h1>
-      <p class="lede mt-md" data-reveal="line" style="--reveal-delay:160ms">
-        Study summaries and concept write-ups I keep while working through systems topics. These
-        are learning notes, not published research — they record how I understood something at the
-        time I wrote it down.
-      </p>
-    </div>
-  </section>
-
-  <section class="section no-rule">
-    <div class="shell">
-      <div class="grid grid-2" data-reveal-group="80">
-
-        <article class="entry" data-reveal>
-          <div class="entry-meta">
-            <span class="micro micro-accent">Learning note</span>
-            <span class="sep" aria-hidden="true">/</span>
-            <span class="micro">Systems exploration</span>
-          </div>
-          <h2 class="h3">Implementing a Raft consensus node in Rust</h2>
-          <p>
-            Design details of node states, election timers, and append-only disk logging (WAL) in
-            Rust. Works through recovery bounds and the safety guarantees that have to hold when
-            servers disagree about the current term.
-          </p>
-          <div class="chips">
-            <span class="chip">Rust</span>
-            <span class="chip">Distributed systems</span>
-            <span class="chip">Consensus</span>
-          </div>
-        </article>
-
-        <article class="entry" data-reveal>
-          <div class="entry-meta">
-            <span class="micro micro-accent">Learning note</span>
-            <span class="sep" aria-hidden="true">/</span>
-            <span class="micro">Databases · Storage engines</span>
-          </div>
-          <h2 class="h3">B-Trees vs LSM-Trees: comparing storage structures</h2>
-          <p>
-            Disk layout and read/write performance characteristics side by side. Covers compaction,
-            write amplification, and why log-structured merge trees keep winning in write-heavy
-            pipelines despite the read cost.
-          </p>
-          <div class="chips">
-            <span class="chip">Databases</span>
-            <span class="chip">LSM Tree</span>
-            <span class="chip">B-Tree</span>
-          </div>
-        </article>
-
-        <article class="entry" data-reveal>
-          <div class="entry-meta">
-            <span class="micro micro-accent">Learning note</span>
-            <span class="sep" aria-hidden="true">/</span>
-            <span class="micro">Node.js · Performance</span>
-          </div>
-          <h2 class="h3">Garbage collection in high-concurrency Node.js services</h2>
-          <p>
-            A look into the V8 memory engine — object allocation lifecycles and buffer recycling
-            techniques, and what actually keeps response times stable when a service is under peak
-            request stress.
-          </p>
-          <div class="chips">
-            <span class="chip">JavaScript</span>
-            <span class="chip">Node.js</span>
-            <span class="chip">Memory management</span>
-          </div>
-        </article>
-
-        <article class="entry" data-reveal>
-          <div class="entry-meta">
-            <span class="micro micro-accent">Learning note</span>
-            <span class="sep" aria-hidden="true">/</span>
-            <span class="micro">Architecture · gRPC</span>
-          </div>
-          <h2 class="h3">API patterns: gRPC versus REST</h2>
-          <p>
-            Binary serialisation via Protocol Buffers over HTTP/2 against JSON text exchange.
-            Evaluates the CPU cycles and network latency each one costs for inter-service
-            communication, and where the tradeoff actually flips.
-          </p>
-          <div class="chips">
-            <span class="chip">gRPC</span>
-            <span class="chip">APIs</span>
-            <span class="chip">Protobuf</span>
-          </div>
-        </article>
-
-      </div>
-
-      <p class="footnote mt-lg" data-reveal>
-        Full write-ups are being moved over from my notes. Until then, these summaries are what
-        exists — listed rather than linked, because linking to a page that is not there yet would
-        be the wrong kind of portfolio.
-      </p>
-
-      <div class="actions" data-reveal>
-        <a class="btn btn-primary" href="./work.html">
-          Selected work <span class="arrow" aria-hidden="true">→</span>
-        </a>
-        <a class="btn" href="https://github.com/Lakshya172" target="_blank" rel="noopener noreferrer">
-          GitHub <span class="arrow" aria-hidden="true">→</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="footer">
-  <div class="shell footer-inner">
-    <span class="build-stamp">
-      <span class="mark" aria-hidden="true"></span>
-      © <span data-year>2026</span> Lakshya Agarwal · Factual &amp; transparent
-    </span>
-    <div class="footer-links">
-      <a class="xlink" href="https://github.com/Lakshya172" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <a class="xlink" href="https://www.linkedin.com/in/lakshyaagarwal17/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-      <a class="xlink" href="mailto:agarwallakshya172@gmail.com">Email ↗</a>
-    </div>
-  </div>
-</footer>
-
-<script src="./assets/js/site.js" defer></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal — Lakshya Agarwal</title><meta name="description" content="Learning notes on Raft, databases, concurrency and API design.">
+<link rel="canonical" href="https://lakshya172.github.io/journal.html"><meta name="theme-color" content="#101010">
+<meta property="og:title" content="Journal — Lakshya Agarwal"><meta property="og:description" content="Learning notes on Raft, databases, concurrency and API design.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://lakshya172.github.io/journal.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt="">Lakshya Agarwal</a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><section class="lead"><div class="label">Learning journal</div><h1>Field notes<span>.</span></h1><p>Short explanations of systems concepts I’m studying.</p></section><section class="block" id="notes"><h2>Systems</h2><div><article><small>Note 01</small><h3>Raft elections in Rust</h3><p>A follower starts an election when its timer expires. Randomizing the timeout makes split votes less likely. After a crash, a node must still remember its term and vote so it cannot vote twice in one term.</p></article><article><small>Note 02</small><h3>B-trees and LSM-trees</h3><p>A B-tree updates pages in place. An LSM-tree batches writes into sorted runs. That shifts some work to compaction, where merging repeated versions of a key can multiply the number of bytes written.</p></article><article><small>Note 03</small><h3>Node.js under load</h3><p>Many concurrent requests can hold large objects alive at once. I’d compare heap growth after collection with event-loop delay and tail latency before changing the heap limit.</p></article><article><small>Note 04</small><h3>gRPC and REST</h3><p>To isolate serialization costs, compare the same payload over reused connections. Then include client generation, browser support and debugging in the decision. A faster encoder alone says little about end-to-end latency.</p></article></div></section></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf">Resume PDF <span aria-hidden="true">↗</span></a></div>
+<div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>
