@@ -61,7 +61,7 @@ try {
     );
     if (name === "index")
       assert(
-        ["high", "balanced", "low"].includes(
+        ["ultra", "high", "balanced", "low"].includes(
           await p.locator(".stage").getAttribute("data-quality"),
         ),
       );
@@ -92,8 +92,13 @@ try {
       await shot("case");
       await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     }
-    for (const width of [2560, 1280, 820, 390, 320, 1440]) {
-      await p.setViewportSize({ width, height: width <= 390 ? 844 : 960 });
+    for (const width of [
+      2560, 1920, 1366, 1280, 1024, 820, 768, 390, 360, 320, 1440,
+    ]) {
+      await p.setViewportSize({
+        width,
+        height: width <= 390 ? 844 : width === 1366 ? 768 : 960,
+      });
       await p.waitForTimeout(100);
       assert(
         await p.evaluate(
