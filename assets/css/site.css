@@ -884,3 +884,19 @@ figure {
  .row:is(:hover,:focus-visible):before{transform:scaleX(1);transition-duration:var(--enter)}
 }
 @media (prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
+.hero{min-height:0;padding:36px 0 44px}
+.hero h1{font-size:min(7vw,110px);margin-block:16px 22px}
+.copy h2{font-size:clamp(20px,1.9vw,30px);letter-spacing:-.035em;line-height:1.2;margin-bottom:12px}
+.copy p{max-width:54ch;font-size:clamp(16px,1.22vw,19px)}
+.copy .actions{margin-top:23px;gap:10px}
+.copy .links{margin-top:17px}
+@media(min-width:741px){figure{width:min(100%,max(490px,38vw),630px);justify-self:center}}
+.overview{border-block:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding:30px 0}
+.overview svg{stroke:var(--accent);fill:none;width:25px;stroke-width:1.45}
+.overview h3{font-size:clamp(17px,1.32vw,21px);letter-spacing:-.03em;margin:12px 0 8px}
+.overview p,.row p{font-size:15px;line-height:1.55;max-width:52ch}
+.overview a:is(:hover,:focus-visible) h3{color:var(--accent)}
+@media(max-width:1100px){.overview{grid-template-columns:1fr 1fr}.copy .btn{padding:12px 15px;gap:8px;font-size:14px}}
+@media(max-width:740px){.hero h1{font-size:min(17vw,92px)}.copy .btn{padding:10px 12px;font-size:13px;gap:6px}.copy .btn span{font-size:16px}}
+@media(max-width:540px){.overview{grid-template-columns:1fr;gap:22px}.overview a{padding-left:39px;position:relative}.overview svg{position:absolute;left:0}.overview h3{margin-top:0}}
+@media(max-width:363px){.copy .btn{padding-inline:8px}.copy .btn span{display:none}}

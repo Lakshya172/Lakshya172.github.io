@@ -116,16 +116,26 @@ def case(i,c):
 
 
 rows = "".join(f"""<a class="row" href="work.html#{c['id']}"><small>0{i}</small>
-<div><h3>{c['name']}</h3><p>{c['kind']}</p></div><div class="stack"><span>{c['stack']}</span><span class="trace">{" → ".join(label for label,_ in c["flow"])}</span></div>
+<div><h3>{c['name']}</h3><p>{c['summary']}</p></div><div class="stack"><span>{c['stack']}</span><span class="trace">{" → ".join(label for label,_ in c["flow"])}</span></div>
 <b>{c['result']}</b>{arrow}</a>""" for i,c in enumerate(cases,1))
+disciplines = [
+    ("Backend &amp; systems","Cache shared job data while keeping each applicant’s resume separate.","M3 4H21V10H3ZM3 14H21V20H3ZM6 7H9M6 17H9"),
+    ("Full-stack development","Connect a live shop and its admin tools to 31 REST endpoints.","M2 4H22V20H2ZM2 9H22M9 9V20"),
+    ("AI &amp; intelligent systems","Run vision models locally and mask private fields before planning actions.","M4 8L12 3L20 8V16L12 21L4 16ZM4 8L12 13L20 8M12 13V21"),
+    ("Quality &amp; security","Check untrusted pull requests without hiding unexpected parse failures.","M12 2L21 6Q21 18 12 22Q3 18 3 6ZM8 11L11 14L16 9"),
+]
+overview = "".join(f'<a href="work.html#{cases[i]["id"]}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="{path}"/></svg><h3>{name}</h3><p>{description}</p></a>' for i,(name,description,path) in zip((0,3,1,2),disciplines))
 hero = f"""<section class="hero" id="intro"><div class="copy">
-<div class="label">Backend &amp; full-stack developer</div>
+<div class="label">Software developer · Kanpur, India</div>
 <h1><span>Lakshya</span> <span>Agarwal<i>.</i></span></h1>
-<p>I build APIs, tune databases and make browser agents safer. Based in Kanpur, India.</p>
-<div class="actions"><a class="btn primary" href="#work">View work <span>↓</span></a>
-<a class="btn" href="resume.html">Resume {arrow}</a></div></div>
+<h2>Backend, full-stack &amp; AI engineering</h2>
+<p>I build APIs, run a jewellery storefront and work on private browser automation. I’m studying computer science at Lovely Professional University, class of 2028.</p>
+<div class="actions"><a class="btn primary" href="#work">View Projects <span>↓</span></a>
+<a class="btn" href="{pdf}" download>Download Resume <span>↓</span></a></div>
+<div class="links">{link("GitHub",github)}{link("LinkedIn",linkedin)}</div></div>
 <figure><div class="stage" role="img" aria-label="Flowing particle sculpture"></div>
 <figcaption hidden><button aria-label="Pause animation" class="pause"></button><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
+<section class="overview" aria-label="Engineering practice">{overview}</section>
 <section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2>{link("All case studies","work.html")}</div>{rows}</section>"""
 render("index","Lakshya Agarwal builds backend systems and AI tools. Explore four engineering case studies, experience and resume.",
        hero+'<div id="record">'+experience()+'</div>'+section("engineer","About me",'<p id="method">I study computer science at Lovely Professional University. My favorite debugging question is simple. What changed between a working request and a failing one?</p>'+link("More about me","about.html")))
