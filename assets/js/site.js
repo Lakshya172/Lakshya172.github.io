@@ -38,33 +38,69 @@ if (menu instanceof HTMLButtonElement && nav) {
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const stage = document.querySelector(".stage");
 if (stage instanceof HTMLElement) {
-  let dispose = () => {},
-    generation = 0;
-  async function setup() {
+  const controls = stage.nextElementSibling;
+  let dispose = () => {};
+  const setup = () => {
     dispose();
-    const ticket = ++generation;
     if (
       motion.matches ||
-      !(stage instanceof HTMLElement) ||
-      navigator.hardwareConcurrency <= 2
+      navigator.hardwareConcurrency <= 2 ||
+      !(controls instanceof HTMLElement)
     )
       return;
-    try {
-      const { mount } = await import("./sculpture.js");
-      if (ticket === generation) dispose = mount(stage);
-    } catch {
-      /* The poster remains available when graphics are unsupported. */
-    }
-  }
+    const events = new AbortController();
+    const opts = { signal: events.signal };
+    let pending = false,
+      steps = 0;
+    controls.hidden = false;
+    const label = controls.querySelector("output");
+    if (label) label.textContent = "01 / Trefoil";
+    dispose = () => {
+      events.abort();
+      controls.hidden = true;
+    };
+    // Keep a single frame visible until the visitor interacts.
+    const activate = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const { mount } = await import("./sculpture.js");
+        if (events.signal.aborted) return;
+        events.abort();
+        dispose = mount(stage, steps);
+      } catch {
+        dispose();
+      }
+    };
+    controls.querySelectorAll("button").forEach((button, i) =>
+      button.addEventListener(
+        "click",
+        () => {
+          steps += i ? 1 : -1;
+          void activate();
+        },
+        opts,
+      ),
+    );
+    controls.addEventListener("focusin", activate, opts);
+    stage.addEventListener("pointerdown", activate, opts);
+    window.addEventListener("pointermove", activate, {
+      ...opts,
+      once: true,
+      passive: true,
+    });
+    window.addEventListener("wheel", activate, {
+      ...opts,
+      once: true,
+      passive: true,
+    });
+  };
   motion.addEventListener("change", setup);
-  window.addEventListener("pagehide", () => {
-    generation++;
-    dispose();
-  });
+  window.addEventListener("pagehide", () => dispose());
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted) void setup();
+    if (e.persisted) setup();
   });
-  void setup();
+  setup();
 }
 if (matchMedia("(pointer:fine)").matches) {
   for (const el of document.querySelectorAll(".btn")) {

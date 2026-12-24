@@ -51,7 +51,8 @@ void main(){
 }`;
 
 /** @param {HTMLElement} stage */
-export function mount(stage) {
+export function mount(stage, steps = 0) {
+  const poster = stage.querySelector("img");
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl2", {
     alpha: true,
@@ -59,9 +60,9 @@ export function mount(stage) {
     powerPreference: "low-power",
   });
   const controls = stage.nextElementSibling;
-  if (!gl || !(controls instanceof HTMLElement)) return () => {};
+  if (!gl || !(controls instanceof HTMLElement)) throw Error("No WebGL");
   const program = gl.createProgram();
-  if (!program) return () => {};
+  if (!program) throw Error("Program unavailable");
   for (const [type, source] of /** @type {[number,string][]} */ ([
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
@@ -76,7 +77,7 @@ export function mount(stage) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     gl.deleteProgram(program);
-    return () => {};
+    throw Error("Shader unavailable");
   }
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
@@ -89,7 +90,7 @@ export function mount(stage) {
   const rows = compact ? 180 : 320,
     cols = compact ? 24 : 40;
   gl.uniform2f(grid, rows, cols);
-  let offset = 0,
+  let offset = Math.min(0.52, scrollY * 0.00085),
     index = 0,
     frame = 0,
     last = 0,
@@ -134,6 +135,7 @@ export function mount(stage) {
     gl.uniform3f(pose, 0.29 + ry, -0.32 + rx, 0.54 + spin + offset);
     gl.uniform4fv(shape, weights);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, rows * 2 * (cols + 1));
+    if (poster && !poster.hidden) poster.hidden = true;
     if (moving) start();
   }
   const resize = new ResizeObserver(() => {
@@ -170,7 +172,7 @@ export function mount(stage) {
   const forms = ["Trefoil", "Orbit", "Interlock", "Helix"];
   /** @param {number} i */
   function select(i) {
-    index = (i + 4) % 4;
+    index = ((i % 4) + 4) % 4;
     const label = controls?.querySelector("output");
     if (label) label.textContent = "0" + (index + 1) + " / " + forms[index];
     start();
@@ -224,9 +226,10 @@ export function mount(stage) {
     stage.querySelector("img")?.removeAttribute("hidden");
   };
   canvas.addEventListener("webglcontextlost", dispose, opts);
+  select(steps);
   stage.append(canvas);
   controls.hidden = false;
-  stage.querySelector("img")?.setAttribute("hidden", "");
+
   start();
   return dispose;
 }
