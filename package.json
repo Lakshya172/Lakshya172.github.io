@@ -1,0 +1,18 @@
+{
+  "name": "lakshya-portfolio",
+  "private": true,
+  "scripts": {
+    "build": "python -B tools/build.py",
+    "lint": "eslint assets/js tools/test.mjs",
+    "typecheck": "tsc --allowJs --checkJs --noEmit --target es2022 --module esnext --skipLibCheck --strict assets/js/site.js assets/js/sculpture.js assets/js/particle-worker.js",
+    "test": "node tools/test.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "eslint": "10.17.0",
+    "@eslint/js": "10.0.1",
+    "globals": "17.15.1"
+  }
+}

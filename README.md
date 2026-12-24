@@ -1,106 +1,56 @@
-# Lakshya Agarwal — Portfolio
+# Lakshya Agarwal · Engineering portfolio
 
-Static site. No build step, no dependencies, no framework. Five HTML pages, one
-stylesheet, one script.
+[Public site](https://lakshya172.github.io/) · GitHub Pages serves the root of main.
+The five HTML files are committed build output. GitHub Pages needs no npm or Python environment.
 
-```
-index.html      Home — hero, the record, the engineer, operating rules, work, contact
-work.html       Selected work — four full case studies + tooling
-journal.html    Learning notes
-about.html      Background, education timeline, focus areas
-resume.html     CV — target roles, education, projects, skills, contact
-assets/css/site.css
-assets/js/site.js
-assets/files/lakshya-agarwal-resume.pdf
-```
+## Development
 
-## Run it locally
+Use Python 3.10+, Node 24+ and Chrome. All npm packages are development tools.
 
-```bash
-python -m http.server 4173
+```sh
+npm ci
+npm run build
+npm run lint
+npm run typecheck
+npm test
+python -m http.server 4173 --bind 127.0.0.1
 ```
 
-Then open <http://localhost:4173>. Opening the files directly with `file://`
-also works.
+Open http://127.0.0.1:4173/. Commit source changes and regenerated HTML together.
+The browser suite starts its own local HTTP server and saves desktop and mobile captures to artifacts/.
+It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 
-## Deploy
+## Architecture and content
 
-**GitHub Pages** — push to a repo and enable Pages on the branch root. Nothing
-needs configuring; it is already a plain static site.
+- tools/build.py renders navigation, home, work, about, journal, resume and footer from shared Python functions. tools/projects.py supplies the case data. Edit those files before rebuilding. Content strings are trusted authored HTML.
+- Four case studies include a problem, role, architecture steps, verification and source links. Each step uses native details and summary. The work archive keeps attendance, adityanet and astra fragment URLs. The old journal topics are short notes.
+- Resume content and metrics follow the owner-selected TrackMyTech document. The PDF is published at assets/files/lakshya-agarwal-resume.pdf. Replace that asset and review skills, experience, dates, contact details and case metrics together when updating it.
+- [Cartograph PR](https://github.com/Rexy-5097/cartograph/pull/291) describes the CI work. [PratiBimb experiment](https://github.com/Lakshya172/pratibimb/commit/7ebe99f011aadccc0068dba6795c0fc332700660) covers browser memory. [EligiCore](https://github.com/Lakshya172/eligicore) and [Rinky](https://github.com/Lakshya172/rinky-commerce-engine) provide additional implementation context.
+- assets/css/site.css defines tokens, responsive layouts and native scroll and page transitions. Manrope and IBM Plex Mono are local Latin WOFF2 subsets with licenses in assets/fonts. Shared assets use normal HTTP caching under the Pages cache policy.
+- assets/js/site.js handles navigation, theme persistence and lazy loading. The inline theme check in the shared head runs before paint. The dark palette is the default. The switch stores an explicit choice locally where storage is available.
+- assets/js/sculpture.js owns one requestAnimationFrame scheduler. A visible hero animates until paused, hidden or offscreen. Reduced motion draws on demand. Arrow controls select one of four forms. Pointer movement tilts the camera, drag rotates the formation and scroll changes the pose. A procedural 2D stream renderer covers missing WebGL and context loss. Without JavaScript, the hero graphic is omitted and navigation stays accessible.
+- assets/js/particles.js generates each point from its vertex ID, a low-discrepancy sequence and a moving parametric path. Four form weights, pointer data, time and palette are uniforms. One POINTS call draws the frame without geometry uploads or post-processing. assets/js/particle-worker.js owns WebGL 2 when OffscreenCanvas is available. Only one frame can be outstanding. Direct WebGL covers browsers without offscreen support. Page teardown terminates the worker and releases listeners and rendering resources.
+- The initial ceiling depends on logical cores and pointer type. High, balanced and low use 58,000 / 26,000 / 9,200 points, capped at 1150 / 740 / 420 pixels per side. Two slow 1.1-second windows trigger a downgrade. Seven fast windows allow an upgrade within the device ceiling. Sustained frame intervals over 42 ms at low quality can switch the renderer to 2D.
+- assets/preview.jpg is only for social metadata. No image or video supplies the visible sculpture.
+- The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, form changes, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
 
-```bash
-git init && git add . && git commit -m "New portfolio"
-git branch -M main
-git remote add origin https://github.com/Lakshya172/Lakshya172.github.io.git
-git push -u origin main
-```
+## Graphics revision measurements
 
-**Vercel / Netlify** — import the repo. No build command, output directory `.`.
+Local mobile Lighthouse 13.9.1, default simulated throttling, headless Chrome on Windows, both revisions via Python HTTP server on loopback. One comparison run per build. Use the root URL with fresh browser profiles. These are lab measurements and individual runs vary.
 
-## Design notes
+| Metric | Copper 0e6bf7b | Blue particles |
+| --- | ---: | ---: |
+| Performance | 99 | 100 |
+| Accessibility / SEO / Best practices | 100 / 100 / 100 | 100 / 100 / 100 |
+| LCP | 1.76 s | 1.56 s |
+| CLS | 0.0611 | 0 |
+| Total blocking time | 0 ms | 9 ms |
+| Transfer | 173,267 B | 80,531 B |
 
-- **Dark only.** There is no theme toggle, by design.
-- **Palette** lives in `:root` at the top of `site.css`. The accent is
-  `#38bdf8`, carried over from the previous site.
-- **Type**: Newsreader (display serif), Inter (body), JetBrains Mono (labels
-  and code), loaded from Google Fonts with system fallbacks.
+Five-second Chrome worker samples at 1440 x 960 counted 57.6 submitted frames/s on high and 59.0 on low with two reported cores and 4x CPU throttling. These count submissions, not displayed GPU frames. Main-thread script time was 48 ms and 227 ms respectively. After forced collection the main JS heap moved from 2.32 to 2.32 MB and 2.08 to 2.30 MB. Neither sample submitted frames during the subsequent offscreen second. A synthetic 32 ms worker message delay exercised high to balanced to low. Direct GL loss and restoration were tested separately.
 
-### Motion
+Desktop Chrome checks covered 320, 390, 820, 1280, 1440 and 2560 CSS pixels. Firefox and Edge smoke checks covered form switching and theme persistence on navigation. Safari and physical devices, field INP, battery, thermal behavior, GPU memory and long-session stability remain unverified.
 
-Five pieces, all hand-written, no animation library and no imagery:
+## Release
 
-1. **Boot readout** (`index.html` only) — a full-screen mono init sequence that
-   reports real numbers from the site, then clips away. Built entirely in JS,
-   so it does not exist without it. Plays once per tab via `sessionStorage`,
-   skippable with the button or <kbd>Esc</kbd>, and has a 6s hard timeout so a
-   dropped timer can never trap the visitor.
-2. **Eased scrolling** — lerps the real scroll position each frame rather than
-   transforming a wrapper, so `position: sticky`, fixed elements, anchors and
-   the scrollbar all keep working. Off for coarse pointers, which already have
-   native inertia.
-3. **Word-level headline reveal** — `.display` text is split into per-word
-   spans that rise out of a blur on a stagger.
-4. **Ambient aurora** — one fixed, oversized gradient layer drifting on a 48s
-   loop. It is a single composited transform per frame, costs no scroll
-   distance, and never moves anything the reader is trying to read.
-5. **Section rules** that draw in, plus staggered card reveals and counters.
-
-Two implementation notes worth keeping:
-
-- The scroll pass is **not** driven by `IntersectionObserver`, and not by rAF
-  alone. Both are suspended in some contexts (a tab that loads in the
-  background, embedded previews), which would freeze scroll-driven state and
-  leave content stuck at `opacity: 0`. `schedule()` queues a rAF **and** a
-  timer; whichever fires first runs the pass. The smooth-scroll loop also
-  drives the pass directly each frame, so the rail and reveals track the eased
-  position exactly instead of waiting on a scroll event.
-- `body` uses `overflow-x: clip`, not `hidden` — `hidden` turns the body into a
-  scroll container and silently breaks `position: sticky` for the case bar.
-
-### Graceful degradation
-
-- All reveal styling is scoped to `.js`, set by an inline script in each
-  `<head>`. Without JavaScript the page renders fully, just without motion.
-- `prefers-reduced-motion` disables the aurora drift, the constellation, the
-  boot readout, the word reveals, and all transitions.
-- Because in-page anchors are routed through the eased scroll, the click
-  handler moves focus to the target itself; preventing the default would
-  otherwise strand keyboard and screen-reader users at the top of the page.
-
-## Editing content
-
-Everything is plain HTML — no data files or templates. To add a project, copy an
-existing `<article class="case">` block in `work.html`, give it a new `id`, and
-add a matching entry to the `.rail` list at the top of that page and a card on
-`index.html`.
-
-### Project links
-
-`rinky-commerce-engine` is a **private** repository, so the case study links to
-the live site (rinkyjewellers.in) and says the source is available on request —
-a "Repository" link would 404 for anyone reading the portfolio. If you make the
-repo public, add the link in `work.html#rinky` and `resume.html`.
-
-The Facial Attendance case links to its real repo. AdityaNet and ASTRA still
-point at the profile (`github.com/Lakshya172`) — swap in the upstream URLs when
-you want them to land directly.
+Review a feature branch through a pull request. Merging into main triggers the existing Pages deployment.
