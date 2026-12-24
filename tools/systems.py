@@ -44,11 +44,13 @@ def chart(key):
     if key=="pratibimb":
         return ('''<path stroke-dasharray="4 4" d="M202 0V228"/><text x="91" y="22">ON DEVICE</text><text x="283" y="22">REMOTE</text>'''+
                 wire("M166 63H223m-8 -6l8 6 -8 6",1)+wire("M283 82V127H166m8 -6l-8 6 8 6",2)+wire("M91 147V180",3)+
-                node(91,63,"[PRIVATE]",1,150)+node(283,63,"Planner",1,120)+node(91,127,"Permit × 1",2,150)+node(91,200,"Replay denied",3,150))
+                node(91,63,"[PRIVATE]",1,150)+node(283,63,"Planner",1,120)+node(91,127,"Permit × 1",2,150)+node(91,200,"No replay",3,150))
     if key=="cartograph":
         return (wire("M180 48V76H86V101M154 121H191",1)+wire("M269 141V171H180V183",2)+
                 node(180,28,"Review copy",1,150)+node(86,121,"Safe path?",3,137)+node(269,121,"Bytes match?",2,155)+
-                node(180,203,"Omit exact fixture",1,224))
+                node(180,203,"Omit exact fixture",1,224)+
+                node(180,203,"Keep for analysis",2,224)+
+                node(180,203,"Stop cleanup",3,224))
     return '''<g class="s1"><text x="180" y="45">Before · 53 MB</text><rect x="21" y="61" width="318" height="29"/></g>
     <g class="s2"><text x="180" y="137">After · 6.6 MB</text><rect x="21" y="153" width="39.6" height="29"/></g>
     <path stroke-dasharray="2 4" d="M21 91V194M339 91V194M21 194H339"/>'''

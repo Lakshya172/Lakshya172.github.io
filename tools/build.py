@@ -29,7 +29,7 @@ def render(page, desc, content):
     desc = escape(desc)
     html = f"""<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}">
 <link rel="canonical" href="{url}"><meta name="theme-color" content="#040915">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">

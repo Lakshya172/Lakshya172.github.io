@@ -124,7 +124,6 @@ nav,
 .actions,
 .btn,
 .headline,
-.row,
 .links,
 .bottom,
 figcaption:not([hidden]) {
@@ -158,8 +157,7 @@ nav {
     sans-serif;
   width: fit-content;
 }
-.btn span,
-.row > span {
+.btn span {
   font: 22px/1 Arial;
 }
 .small {
@@ -193,8 +191,7 @@ small,
 output,
 h4,
 .bottom,
-.tags,
-.stack {
+.tags {
   font: var(--mono);
   letter-spacing: 0.065em;
   text-transform: uppercase;
@@ -311,7 +308,6 @@ output {
 .block,
 .case,
 footer,
-.row,
 article + article,
 .bottom,
 #archive > div > div + div {
@@ -338,45 +334,6 @@ sup {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-}
-.row {
-  gap: 4%;
-  padding: 33px 0;
-  position: relative;
-}
-.row div:first-of-type {
-  flex: 1;
-}
-.row p,
-.row b {
-  font-size: 15px;
-}
-.row b {
-  width: 15%;
-  font-weight: 550;
-  text-align: right;
-}
-.row > span {
-  width: 47px;
-  line-height: 45px;
-  text-align: center;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-}
-.row:hover > span,
-.row:focus-visible > span {
-  background: var(--accent);
-  color: var(--bg);
-}
-.row h3,
-.row > span {
-  transition:
-    transform var(--theme),
-    background var(--hover);
-}
-.stack {
-  color: var(--dim);
-  letter-spacing: 0;
 }
 .lead,
 footer {
@@ -419,9 +376,6 @@ h3 + p,
 small:not(:empty) {
   display: block;
   margin-bottom: 14px;
-}
-.row small {
-  margin: auto 0;
 }
 small:empty {
   display: none;
@@ -503,9 +457,6 @@ strong {
   .brand {
     font-size: 0;
     gap: 0;
-  }
-  .stack {
-    display: none;
   }
   .hero {
     min-height: 520px;
@@ -609,23 +560,6 @@ strong {
     font-size: 12px;
     gap: 4px;
   }
-  .row {
-    gap: 14px;
-    padding: 26px 0;
-  }
-  .row b {
-    display: none;
-  }
-  .row h3 {
-    font-size: 24px;
-  }
-  .row p {
-    font-size: 13px;
-  }
-  .row > span {
-    width: 38px;
-    line-height: 36px;
-  }
   .flow {
     grid-template-columns: 1fr;
   }
@@ -661,39 +595,9 @@ strong {
       transform: translateY(14px);
     }
   }
-  .hero h1 span,
   .lead h1 {
     animation: arrive var(--reveal) var(--ease) backwards;
   }
-  .hero h1 span + span {
-    animation-delay: 45ms;
-  }
-  .row:hover h3 {
-    transform: translateX(6px);
-  }
-}
-.stack {
-  display: grid;
-  max-width: 40%;
-  text-align: center;
-}
-.stack span {
-  grid-area: 1/1;
-  transition:
-    opacity var(--hover),
-    transform var(--enter);
-}
-.trace {
-  color: var(--accent);
-}
-.trace,
-.row:is(:hover, :focus-visible) .stack span:first-child {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-.row:is(:hover, :focus-visible) .trace {
-  opacity: 1;
-  transform: none;
 }
 .flow summary:not(:last-child):after {
   content: "";
@@ -714,9 +618,6 @@ strong {
   transform-origin: left;
 }
 @media (max-width: 1080px) {
-  .stack {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn {
@@ -791,9 +692,6 @@ figcaption button:hover {
 }
 .bar nav a:hover:after {
   transform: scaleX(1);
-}
-.row:is(:hover, :focus-visible) {
-  background: linear-gradient(90deg, transparent, var(--wash), transparent);
 }
 @media (max-width: 740px) {
   .tools {
@@ -901,22 +799,6 @@ figure {
   .flow p {
     animation: arrive var(--page) var(--ease);
   }
-  .row:before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    height: 1px;
-    width: 100%;
-    background: var(--accent);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--exit);
-  }
-  .row:is(:hover, :focus-visible):before {
-    transform: scaleX(1);
-    transition-duration: var(--enter);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -975,8 +857,7 @@ figure {
   letter-spacing: -0.03em;
   margin: 12px 0 8px;
 }
-.overview p,
-.row p {
+.overview p {
   font-size: 15px;
   line-height: 1.55;
   max-width: 52ch;
@@ -1100,14 +981,6 @@ footer h2 {
 .case {
   padding-block: clamp(40px, 5vw, 78px);
 }
-@media (pointer: coarse) {
-  .row:hover h3 {
-    transform: none;
-  }
-  .row:hover .trace {
-    display: none;
-  }
-}
 
 :root {
   --bg: #061320;
@@ -1152,7 +1025,7 @@ body {
 }
 .material > div {
   inset: -9%;
-  transition: translate 1.45s var(--ease);
+  transition: translate 850ms var(--ease);
 }
 .material i,
 .material b {
@@ -1166,11 +1039,10 @@ body {
 .material:after {
   content: "";
   background: url(../matte/tooth.webp);
-  opacity: 0.165;
-  mix-blend-mode: overlay;
+  opacity: 0.093;
 }
 [data-theme="light"] .material:after {
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
   opacity: 0.065;
 }
 [data-theme="light"] .material b {
@@ -1190,18 +1062,10 @@ body {
 }
 @keyframes billow {
   from {
-    transform: translate(-6%, 4%) rotate(-4deg);
+    transform: translate(-6%, 4%);
   }
   to {
-    transform: translate(7%, -6%) rotate(6deg);
-  }
-}
-@keyframes relief {
-  from {
-    transform: translateY(6%);
-  }
-  to {
-    transform: translateY(-7%);
+    transform: translate(7%, -6%);
   }
 }
 @keyframes approach {
@@ -1223,19 +1087,8 @@ body {
   .quiet .material :is(i, b) {
     animation-play-state: paused;
   }
-  @supports (animation-timeline: scroll()) {
-    html:not(.quiet) .material > div {
-      animation: relief linear both;
-      animation-timeline: scroll(root);
-    }
-    html:not(.quiet)
-      :is(.feature, .block, .case)
-      > div:last-child:not(:focus-within),
-    html:not(.quiet) .feature > .lab:not(:focus-within) {
-      animation: approach linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
-    }
+  html:not(.quiet) .arriving {
+    animation: approach 550ms var(--ease) both;
   }
 }
 .still {
@@ -1332,7 +1185,7 @@ footer {
   }
   .material i,
   .material b {
-    inset: -12% -45%;
+    inset: -12% -24%;
   }
   .material:before {
     opacity: 0.61;
@@ -1474,7 +1327,7 @@ footer {
   fill: none;
 }
 .material:after {
-  background-size: 211px 211px;
+  background-size: 149px 149px;
 }
 @media (prefers-reduced-motion: reduce) {
   .material > div {
@@ -1562,5 +1415,35 @@ footer {
   }
   .lab svg {
     font-size: 17px;
+  }
+}
+.feature strong {
+  font-size: clamp(23px, 2.4vw, 38px);
+  letter-spacing: -0.04em;
+  line-height: 1.18;
+  margin-bottom: 12px;
+}
+.cartograph svg g:nth-last-child(-n + 3) {
+  display: none;
+}
+.cartograph:has([value="1"]:checked) svg g:nth-last-child(3),
+.cartograph:has([value="2"]:checked) svg g:nth-last-child(2),
+.cartograph:has([value="3"]:checked) svg g:last-child {
+  display: block;
+}
+
+@media (max-width: 740px) {
+  .material i,
+  .material b,
+  .material:before,
+  .material:after {
+    display: none;
+  }
+  .material > div {
+    background: url(../matte/slate.webp) center/cover;
+    transform: translateZ(0);
+  }
+  [data-theme="light"] .material > div {
+    background-image: url(../matte/mist.webp);
   }
 }

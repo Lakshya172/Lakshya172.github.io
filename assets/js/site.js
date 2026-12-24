@@ -150,23 +150,41 @@ if (
   let pending = 0,
     x = 0,
     y = 0;
+  const move = () => {
+    if (pending || motion.matches || root.classList.contains("quiet")) return;
+    pending = requestAnimationFrame(() => {
+      const depth = -5 * Math.sin(scrollY / 1150);
+      surfaceLayer.style.translate = x + "% " + (y + depth) + "%";
+      pending = 0;
+    });
+  };
+  window.addEventListener("scroll", move, { passive: true });
   window.addEventListener(
     "pointermove",
     (event) => {
-      if (
-        event.pointerType !== "mouse" ||
-        motion.matches ||
-        root.classList.contains("quiet")
-      )
-        return;
+      if (event.pointerType !== "mouse") return;
       x = (event.clientX / innerWidth - 0.5) * 4;
       y = (event.clientY / innerHeight - 0.5) * 4;
-      if (!pending)
-        pending = requestAnimationFrame(() => {
-          surfaceLayer.style.translate = x + "% " + y + "%";
-          pending = 0;
-        });
+      move();
     },
     { passive: true },
   );
+}
+if ("IntersectionObserver" in window && !motion.matches) {
+  const entrances = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entrances.unobserve(entry.target);
+      if (entry.boundingClientRect.top < innerHeight * 0.6) continue;
+      entry.target.classList.add("arriving");
+      entry.target.addEventListener(
+        "animationend",
+        () => entry.target.classList.remove("arriving"),
+        { once: true },
+      );
+    }
+  });
+  document
+    .querySelectorAll(".feature > .lab,.case > div:last-child,.block > div")
+    .forEach((node) => entrances.observe(node));
 }
