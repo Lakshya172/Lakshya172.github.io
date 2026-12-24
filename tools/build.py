@@ -50,9 +50,9 @@ def render(page, desc, content):
 </div></header>
 <main id="main" class="wrap">{content}</main>
 <footer id="contact"><div class="wrap" id="reach">
-<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2>
-<div class="links">{link(email,"mailto:"+email)}{link("GitHub",github)}{link("LinkedIn",linkedin)}{link("Resume PDF",pdf)}</div>
-<div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links">{link(email,"mailto:"+email)}{link("GitHub",github)}{link("LinkedIn",linkedin)}<a class="textlink" href="{pdf}" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links">{"".join(link(label,slug+".html") for slug,label in pages.items())}</nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
 </div></footer></body></html>"""
     (root/(page+".html")).write_text(html+"\n", encoding="utf8", newline="\n")
 
@@ -70,29 +70,36 @@ def item(title, detail, date=""):
 
 
 def experience():
-    return section("experience","Experience","".join(
-        item(f'<a href="work.html#{c["id"]}">{c["name"]} {arrow}</a>',
-             c["summary"],c["date"]+" · "+c["role"]) for c in cases[2:]))
+    roles = [
+        "I maintain security checks for the Rust project’s automated reviews. I isolated two corrupt fixtures in temporary copies and verified four parse-error scenarios across revisions.",
+        "I manage the storefront, admin workflows and deployment for a catalogue of 60+ products. I secured staff access with server-side sessions and restored browsing after a failed database sort."
+    ]
+    return section("experience","Experience",'<div class="timeline">'+''.join(
+        item(c["name"], f'<b>{c["role"]}</b><br>{summary}<br><small>{c["stack"]}</small><br>'+link("Read case study","work.html#"+c["id"]),c["date"])
+        for c,summary in zip(cases[2:],roles))+'</div>')
 
 
 skills = [
-    ("Backend &amp; APIs","Node.js, Express.js, FastAPI, Pydantic, REST, HTTP, JSON, OpenAPI"),
-    ("Data &amp; performance","PostgreSQL, SQLite, MongoDB, SQLAlchemy, data modelling, indexing, query tuning and migrations"),
-    ("Security","Authentication, sessions, bcrypt, role-based access, input validation and rate limiting"),
-    ("Testing &amp; delivery","Unit and integration tests, pytest, Vitest, Playwright, GitHub Actions, Render, Linux, WSL2, Git, GitHub and Claude Code"),
-    ("Machine learning","scikit-learn, ONNX Runtime Web, llama.cpp and browser inference"),
-    ("Languages","JavaScript, TypeScript, Python, SQL, Java and C++"),
-    ("Foundations","DBMS, networks, operating systems, data structures, algorithms and OOP"),
-    ("Collaboration","Technical writing, ownership, problem-solving, communication and teamwork"),
+    ("Programming languages","I use Python for matching, TypeScript for browser inference, JavaScript for services and SQL for storage. My coursework also covers Java and C++."),
+    ("Backend engineering","I use FastAPI, Pydantic and OpenAPI for EligiCore’s request contracts. In Express I protect admin routes with session and role checks."),
+    ("Databases","I manage SQLite and PostgreSQL schemas with SQLAlchemy and Alembic, and index MongoDB queries for the store."),
+    ("Frontend development","I built the React interface for job matching and the product browsing and editing workflows for Rinky Jewellers."),
+    ("Performance engineering","I reuse fitted catalogue models across requests and trim product responses to reduce transfer size."),
+    ("AI and numerical computing","I rank jobs with scikit-learn and compare ONNX Runtime Web tensors with Python outputs to catch preprocessing drift."),
+    ("Testing and quality","I use pytest for service contracts, Vitest for browser logic and Playwright to exercise complete user interactions."),
+    ("Delivery and tools","I use Git and GitHub Actions to review changes and deploy the store backend on Render. My development tools include Linux, WSL2 and Claude Code."),
+    ("Computer science fundamentals","I apply data structures and concurrency to cache eviction, database theory to query plans and networking concepts to HTTP diagnostics."),
 ]
 expertise = section("skills","Technical expertise","".join(item(*s) for s in skills))
 education = section("education","Education",
-    item("Lovely Professional University","B.Tech in Computer Science and Engineering · CGPA 8.38","Aug 2024 – Jun 2028 · Punjab")+
+    item("Lovely Professional University","Bachelor of Technology in Computer Science and Engineering · CGPA 8.38/10","Aug 2024 – Jun 2028 · Punjab")+
     item("Gulmohar Public School","Class XII · 71% (2023) &nbsp; / &nbsp; Class X · 90% (2021)","Apr 2020 – Mar 2023 · Kanpur"))
 awards = section("credentials","Milestones",
     item("Smart India Hackathon","Final round with PratiBimb among 1,100+ teams.","Sep 2026")+
     item("ISRO Bharatiya Antariksh Hackathon","Finalist","Aug 2026")+
-    item("Certificates","Programming in Java · iamneo, May 2026<br>Data Structures and Algorithms · iamneo, Jan 2026<br>Python · Coding Tantra, Dec 2025","LPU"))
+    item("Programming in Java","iamneo · LPU","Certificate · May 2026")+
+    item("Data Structures and Algorithms","iamneo · LPU","Certificate · Jan 2026")+
+    item("Python","Coding Tantra · LPU","Certificate · Dec 2025"))
 
 def diagram(c):
     return '<div class="flow" aria-label="Architecture steps" role="group">'+''.join(
@@ -152,7 +159,9 @@ render("work","Engineering case studies covering APIs, on-device inference, CI s
 render("about","Lakshya Agarwal’s background, experience, education and engineering interests.",
        '<div id="profile">'+heading("About me","Lakshya Agarwal","I’m a computer science student from Kanpur. I work on backend systems and the parts of AI applications that decide what software is allowed to do.")+'</div>'+
        section("interests","How I work",item("Start with a failing case","A store outage taught me to distinguish database memory from network payload. Measuring both made the right fix much clearer.")+
-               item("Test the boundary","In PratiBimb, the page can change while a model is deciding where to click. I focus on the gap between permission and action, especially when tasks run concurrently."))+
+               item("Test the boundary","In PratiBimb, the page can change while a model is deciding where to click. I focus on the gap between permission and action, especially when tasks run concurrently.")+
+               item("Learn from the fix","I like backend work because a small change to a query or cache can affect every request. I turn failures into regression tests and keep notes on the trade-offs. "+link("Read my journal","journal.html"))+
+               item("Where I’m headed","I’m interested in backend and full-stack roles where I can own a feature through deployment, investigate production issues and build AI tools that keep sensitive data local."))+
        experience()+expertise+education+awards)
 render("resume","Read or download Lakshya Agarwal’s resume, including experience, projects, skills and education.",
        '<div id="target">'+heading("Resume","Lakshya Agarwal","Backend &amp; full-stack developer · Kanpur, India")+
