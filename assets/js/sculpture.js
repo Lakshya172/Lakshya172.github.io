@@ -1,3 +1,4 @@
+import { paintGlass } from "./orb.js";
 import { particles } from "./particles.js";
 
 /** @typedef {{size:number,time:number,x:number,y:number,spin:number,px:number,py:number,weights:Float32Array,day:number,level:number}} Scene */
@@ -5,16 +6,22 @@ import { particles } from "./particles.js";
 // The 2D path draws a small family of parametric streams, independent of WebGL.
 /** @param {HTMLCanvasElement} surface */
 function streams(surface) {
+  const points = new Float32Array(18);
   const ctx = surface.getContext("2d");
   return {
     dispose() {
       ctx?.clearRect(0, 0, surface.width, surface.height);
     },
     /** @param {Scene} state */
-    draw({ size, time, spin, x, y, weights, day }) {
+    draw(state) {
+      const { size, time, spin, x, y, weights, day } = state;
       if (!ctx) return;
       const [a, b, c, d] = weights;
       ctx.clearRect(0, 0, size, size);
+      if (weights[4] > 0.5) {
+        paintGlass(ctx, state, points);
+        return;
+      }
       ctx.save();
       ctx.translate(size / 2, size / 2);
       ctx.rotate(spin + 0.52 + x);
@@ -87,7 +94,7 @@ export function mount(stage) {
         antialias: false,
         powerPreference: "low-power",
       });
-  const forms = ["Trefoil", "Orbit", "Interlock", "Helix"];
+  const forms = ["Trefoil", "Orbit", "Interlock", "Helix", "Aurelia"];
   const theme = () =>
     Number(document.documentElement.dataset.theme === "light");
   /** @type {Scene} */
@@ -99,11 +106,11 @@ export function mount(stage) {
     spin: 0,
     px: 3,
     py: 3,
-    weights: new Float32Array([1, 0, 0, 0]),
+    weights: new Float32Array([0, 0, 0, 0, 1]),
     day: theme(),
     level: ceiling,
   };
-  let index = 0,
+  let index = 4,
     frame = 0,
     last = 0,
     due = 0,
@@ -209,14 +216,15 @@ export function mount(stage) {
     const delta = last ? now - last : 0;
     if (!still) frame = requestAnimationFrame(draw);
     if (worker && !surface.isConnected) return;
-    const interval = 1000 / (surface === backup ? 30 : 60);
+    const interval =
+      1000 / (surface === backup ? 30 : state.level === 2 ? 120 : 60);
     if (surface === canvas && busy) return;
     if (!dirty && now < due - 1) return;
     due = due && now - due < interval ? due + interval : now + interval;
     if (!still && !dirty) measure(delta);
     last = now;
     dirty = false;
-    const dt = Math.min(delta, 55) * 0.001;
+    const dt = Math.min(delta, 75) * 0.001;
     const ease = still ? 1 : 1 - Math.exp(-dt * 8);
     if (!still) state.time += dt;
     const hover = ax < 2;
@@ -227,15 +235,17 @@ export function mount(stage) {
     state.spin +=
       (angle + Math.min(0.62, scrollY * 0.00086) - state.spin) * ease;
     state.day += (theme() - state.day) * ease;
-    for (let i = 0; i < 4; i++)
+    for (let i = 0; i < 5; i++)
       state.weights[i] += (Number(i === index) - state.weights[i]) * ease;
     renderer.draw(state);
   }
   /** @param {number} value */
   function select(value) {
-    index = (value + 4) % 4;
-    if (label) label.textContent = "0" + (index + 1) + " / " + forms[index];
-    stage.setAttribute("aria-label", forms[index] + " particle sculpture");
+    index = (value + forms.length) % forms.length;
+    if (label)
+      label.textContent =
+        "0" + (((index + 1) % forms.length) + 1) + " / " + forms[index];
+    stage.setAttribute("aria-label", forms[index] + " sculpture");
     invalidate();
   }
   function sync() {
@@ -344,7 +354,7 @@ export function mount(stage) {
       fail();
     }
   } else connect();
-  select(0);
+  select(4);
   sync();
   bounds.observe(stage);
   visibility.observe(stage);

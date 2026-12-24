@@ -124,8 +124,8 @@ hero = f"""<section class="hero" id="intro"><div class="copy">
 <p>I build APIs, tune databases and make browser agents safer. Based in Kanpur, India.</p>
 <div class="actions"><a class="btn primary" href="#work">View work <span>↓</span></a>
 <a class="btn" href="resume.html">Resume {arrow}</a></div></div>
-<figure><div class="stage" role="img" aria-label="Flowing particle sculpture"></div>
-<figcaption hidden><button aria-label="Pause animation" class="pause"></button><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
+<figure><div class="stage" role="img" aria-label="Flowing light sculpture"></div>
+<figcaption hidden><button aria-label="Pause animation" class="pause"></button><button aria-label="Previous form">←</button><output>01 / Aurelia</output><button aria-label="Next form">→</button></figcaption></figure></section>
 <section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2>{link("All case studies","work.html")}</div>{rows}</section>"""
 render("index","Lakshya Agarwal builds backend systems and AI tools. Explore four engineering case studies, experience and resume.",
        hero+'<div id="record">'+experience()+'</div>'+section("engineer","About me",'<p id="method">I study computer science at Lovely Professional University. My favorite debugging question is simple. What changed between a working request and a failing one?</p>'+link("More about me","about.html")))

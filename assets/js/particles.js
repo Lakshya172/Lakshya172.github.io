@@ -1,3 +1,4 @@
+import { screen, glass, profile } from "./orb.js";
 // One vertex per particle. A low-discrepancy sequence lets each prefix fill
 // the entire shape, so changing the point count leaves surviving points stable.
 const vertex = `#version 300 es
@@ -68,31 +69,41 @@ const noise = `
 `;
 /** @param {WebGL2RenderingContext} gl */
 export function particles(gl) {
-  const program = gl.createProgram();
-  if (!program) throw Error("WebGL program unavailable");
-  /** @param {number} kind @param {string} source */
-  function shader(kind, source) {
-    const part = gl.createShader(kind);
-    if (!part) throw Error("WebGL shader unavailable");
-    gl.shaderSource(part, source);
-    gl.compileShader(part);
-    gl.attachShader(program, part);
-    gl.deleteShader(part);
+  /** @param {string} vs @param {string} fs */
+  function link(vs, fs) {
+    const program = gl.createProgram();
+    if (!program) throw Error("WebGL program unavailable");
+    /** @param {number} kind @param {string} source */
+    function shader(kind, source) {
+      const part = gl.createShader(kind);
+      if (!part) throw Error("WebGL shader unavailable");
+      gl.shaderSource(part, source);
+      gl.compileShader(part);
+      gl.attachShader(program, part);
+      gl.deleteShader(part);
+    }
+    try {
+      shader(gl.VERTEX_SHADER, vs);
+      shader(gl.FRAGMENT_SHADER, fs);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+        throw Error(gl.getProgramInfoLog(program) || "Shader link failed");
+    } catch (error) {
+      gl.deleteProgram(program);
+      throw error;
+    }
+    return program;
   }
-  try {
-    shader(
-      gl.VERTEX_SHADER,
-      vertex.replace("varNoise", "if(style.w>0.){" + noise + "}"),
-    );
-    shader(gl.FRAGMENT_SHADER, fragment);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw Error(gl.getProgramInfoLog(program) || "Shader link failed");
-  } catch (error) {
-    gl.deleteProgram(program);
-    throw error;
-  }
-  gl.useProgram(program);
+  const program = link(
+    vertex.replace("varNoise", "if(style.w>0.){" + noise + "}"),
+    fragment,
+  );
+  const sphere = link(screen, glass);
+  const path = gl.getUniformLocation(sphere, "path[0]"),
+    pose = gl.getUniformLocation(sphere, "pose"),
+    look = gl.getUniformLocation(sphere, "look");
+  const points = new Float32Array(18);
+
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const [form, motion, style, pointer] = [
@@ -105,19 +116,38 @@ export function particles(gl) {
     dispose() {
       gl.useProgram(null);
       gl.deleteProgram(program);
+      gl.deleteProgram(sphere);
     },
     /** @param {import('./sculpture.js').Scene} state */
     draw(state) {
       const { size, time, x, y, spin, weights, level, day, px, py } = state;
       gl.viewport(0, 0, size, size);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform4fv(form, weights);
+      const mix = weights[4];
+      if (mix > 0.001) {
+        gl.useProgram(sphere);
+        profile(time, points);
+        gl.uniform1fv(path, points);
+        gl.uniform4f(pose, time % 5, spin, day, mix);
+        gl.uniform2f(look, x, y);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      if (mix > 0.999) return;
+      gl.useProgram(program);
+      const norm = 1 / Math.max(0.001, 1 - mix);
+      gl.uniform4f(
+        form,
+        weights[0] * norm,
+        weights[1] * norm,
+        weights[2] * norm,
+        weights[3] * norm,
+      );
       gl.uniform4f(motion, time, x, y, spin);
       gl.uniform2f(pointer, px, py);
       gl.uniform4f(
         style,
         (size / 540) * [2.8, 2.08, 1.72][level],
-        [1.35, 1.12, 1][level],
+        [1.35, 1.12, 1][level] * (1 - mix),
         day,
         level,
       );
