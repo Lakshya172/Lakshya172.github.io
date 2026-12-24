@@ -142,15 +142,22 @@ try {
     if (hash) assert(ids[file].includes(hash), href);
   }
   // Compact navigation keeps the two ends interactive without repainting a bar.
-  for(const width of [390,1366]){
-    await p.setViewportSize({width,height:768});
+  for (const width of [390, 1366]) {
+    await p.setViewportSize({ width, height: 768 });
     await p.goto(base);
-    const scroll=async top=>p.evaluate(top=>scrollTo({top,behavior:"instant"}),top);
-    assert.equal(await p.locator("header").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+    const scroll = async (top) =>
+      p.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
+    assert.equal(
+      await p
+        .locator("header")
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)",
+    );
     await scroll(600);
     await p.waitForSelector("header.compact");
-    await p.locator("#nav-links").waitFor({state:"hidden"});
-    for(const el of [".brand img",".tools .small","#menu"])assert(await p.locator(el).isVisible());
+    await p.locator("#nav-links").waitFor({ state: "hidden" });
+    for (const el of [".brand img", ".tools .small", "#menu"])
+      assert(await p.locator(el).isVisible());
     await p.locator("#menu").press("Enter");
     await p.locator("#nav-links a").first().waitFor();
     await p.keyboard.press("Escape");
@@ -158,7 +165,7 @@ try {
     assert(await p.locator("header.compact").count());
     await scroll(0);
     await p.waitForSelector("header:not(.compact)");
-    if(width>740)await p.locator("#nav-links").waitFor();
+    if (width > 740) await p.locator("#nav-links").waitFor();
   }
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {

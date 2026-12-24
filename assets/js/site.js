@@ -35,26 +35,30 @@ if (menu instanceof HTMLButtonElement && nav) {
       menu.setAttribute("aria-expanded", "false");
   };
   const query = matchMedia("(max-width:740px)");
-  const header=document.querySelector("header");
-  let compact=false;
+  const header = document.querySelector("header");
+  let compact = false;
   // Hysteresis keeps bounce at the top from toggling the menu repeatedly.
-  function syncHeader(force=false){
-    const next=scrollY>(compact?16:60);
-    if(next===compact && !force)return;
-    compact=next;
-    const collapsed=compact||query.matches;
-    if(!collapsed)close();
-    header?.classList.toggle("compact",compact);
-    if(menu instanceof HTMLButtonElement){
-      menu.hidden=!collapsed;
-      if(compact && nav?.contains(document.activeElement) && menu.getAttribute("aria-expanded")!=="true")
-        menu.focus({preventScroll:true});
+  function syncHeader(force = false) {
+    const next = scrollY > (compact ? 16 : 60);
+    if (next === compact && !force) return;
+    compact = next;
+    const collapsed = compact || query.matches;
+    if (!collapsed) close();
+    header?.classList.toggle("compact", compact);
+    if (menu instanceof HTMLButtonElement) {
+      menu.hidden = !collapsed;
+      if (
+        compact &&
+        nav?.contains(document.activeElement) &&
+        menu.getAttribute("aria-expanded") !== "true"
+      )
+        menu.focus({ preventScroll: true });
     }
   }
-  query.addEventListener("change",()=>syncHeader(true));
-  window.addEventListener("scroll",()=>syncHeader(),{passive:true});
-  window.addEventListener("pageshow",()=>syncHeader(true));
-  if(query.matches)menu.hidden=false;
+  query.addEventListener("change", () => syncHeader(true));
+  window.addEventListener("scroll", () => syncHeader(), { passive: true });
+  window.addEventListener("pageshow", () => syncHeader(true));
+  if (query.matches) menu.hidden = false;
   menu.onclick = (event) => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
@@ -89,7 +93,7 @@ if (stage instanceof HTMLElement) {
     const current = ++revision;
     try {
       const { mount } = await import("./sculpture.js");
-      if (current === revision) release = mount(stage);
+      if (current === revision) release = mount(stage, motion);
     } catch {
       /* Navigation and page content are independent of graphics. */
     }
@@ -145,6 +149,15 @@ if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
   }
 }
 
+const material = document.querySelector(".material");
+if (material instanceof HTMLElement) {
+  if (navigator.hardwareConcurrency <= 2) material.dataset.tier = "low";
+  else if (navigator.hardwareConcurrency <= 6)
+    material.dataset.tier = "balanced";
+  const suspend = () => material.classList.toggle("suspended", document.hidden);
+  document.addEventListener("visibilitychange", suspend);
+  suspend();
+}
 const stopSurface = document.querySelector(".still");
 const surfaceLayer = document.querySelector(".material > div");
 if (
@@ -164,9 +177,20 @@ if (
     x = 0,
     y = 0;
   const move = () => {
-    if (pending || motion.matches || root.classList.contains("quiet")) return;
+    if (
+      pending ||
+      motion.matches ||
+      document.hidden ||
+      root.classList.contains("quiet") ||
+      (material instanceof HTMLElement && material.dataset.tier === "fallback")
+    )
+      return;
     pending = requestAnimationFrame(() => {
-      const depth = -5 * Math.sin(scrollY / 1150);
+      const amplitude =
+        material instanceof HTMLElement && material.dataset.tier === "low"
+          ? 2
+          : 5;
+      const depth = -amplitude * Math.sin(scrollY / 1150);
       surfaceLayer.style.translate = x + "% " + (y + depth) + "%";
       pending = 0;
     });
