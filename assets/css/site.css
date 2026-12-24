@@ -900,3 +900,13 @@ figure {
 @media(max-width:740px){.hero h1{font-size:min(17vw,92px)}.copy .btn{padding:10px 12px;font-size:13px;gap:6px}.copy .btn span{font-size:16px}}
 @media(max-width:540px){.overview{grid-template-columns:1fr;gap:22px}.overview a{padding-left:39px;position:relative}.overview svg{position:absolute;left:0}.overview h3{margin-top:0}}
 @media(max-width:363px){.copy .btn{padding-inline:8px}.copy .btn span{display:none}}
+.visual{margin-top:28px;font:var(--mono);font-size:14px;line-height:1.6;color:var(--accent);max-width:410px}
+.map{text-align:center}
+.map>div,.fork span{padding:9px 6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:8px}
+.map .fork{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:transparent;border:none;padding:0}
+.visual table{border-collapse:collapse;text-align:left;width:100%}
+.visual caption{text-align:left;padding-bottom:10px}
+.visual :is(td,th){padding:6px 2px;color:var(--body);border-bottom:1px solid var(--line)}
+.bars div{height:12px;background:var(--accent);margin:5px 0 15px;border-radius:2px}
+.bars div:last-child{width:12.45%}
+@media(max-height:750px){.case>div:first-child{position:static}}

@@ -108,10 +108,12 @@ def case(i,c):
         links += link("Live site",c["live"])
     return f"""<section class="case" id="{c['id']}">
 <div><small>0{i} / {c['kind']}</small><h2>{c['name']}</h2>
-<p>{c['role']}<br>{c['date']}</p><div class="links">{links}</div></div>
+<p>{c['role']}<br>{c['date']}</p><div class="links">{links}</div><div class="visual">{c["visual"]}</div></div>
 <div><h3>{c['summary']}</h3><p>{c['problem']}</p>
+<h4>Engineering decisions</h4><p>{c["decision"]}</p>
 <h4>Architecture · select a step</h4>{diagram(c)}
 <h4>Verification</h4><strong>{c['result']}</strong><p>{c['check']}</p>
+<h4>What I learned</h4><p>{c["lesson"]}</p>
 <p class="tags">{c['tags']}</p></div></section>"""
 
 
