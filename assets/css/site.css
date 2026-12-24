@@ -10,21 +10,23 @@
   font-display: swap;
 }
 :root {
-  --bg: #101010;
-  --ink: #f6f3eb;
-  --dim: #aaa9a6;
-  --line: #343433;
-  --accent: #ff8954;
+--bg:#040915;--ink:#f6f9ff;--dim:#9caecc;--line:#20314b;--accent:#78b6ff;--action:#2161eb;--on-accent:#031021;--surface:#0b162b;--body:#bdcbe0;--edge:#435879;--glow:#134dd238;--wash:#216ed214;--ease:cubic-bezier(.22,.8,.28,1);
   --mono: 400 12px/1.55 Plex, monospace;
   color-scheme: dark;
   scroll-padding: 95px 0 0;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f9fbff;--ink:#091a3c;--dim:#455b80;--line:#cad8ef;
+  --accent:#104dc5;--action:#124dd3;--on-accent:white;--surface:#eaf1fc;
+  --body:#33496c;--edge:#92a9c9;--glow:#67aaff33;--wash:#86b5ff17;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background:radial-gradient(ellipse 52% 660px at 76% 315px,var(--glow),transparent),linear-gradient(var(--wash),transparent 900px),var(--bg);
   color: var(--ink);
   font:
     500 17px/1.65 Manrope,
@@ -32,8 +34,8 @@ body {
     sans-serif;
 }
 ::selection {
-  background: #ffa36e;
-  color: #151515;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 a,
 button,
@@ -110,10 +112,10 @@ figcaption:not([hidden]) {
 }
 nav {
   gap: clamp(20px, 2.6vw, 44px);
-  color: #c2c0bc;
+  color: var(--body);
 }
 .btn {
-  border: 1px solid #555451;
+  border: 1px solid var(--edge);
   border-radius: 40px;
   padding: 14px 25px;
   gap: 22px;
@@ -133,14 +135,14 @@ nav {
   font-size: 14px;
 }
 .primary {
-  color: #14110e;
-  background: var(--accent);
-  border-color: var(--accent);
+  color: white;
+  background: var(--action);
+  border-color: var(--action);
 }
 .btn:hover {
   background: var(--ink);
   border-color: var(--ink);
-  color: #101010;
+  color: var(--bg);
 }
 .hero {
   display: grid;
@@ -208,7 +210,7 @@ h1 {
 .hero h1 {
   font-size: min(9.2vw, 146px);
   line-height: 0.93;
-  letter-spacing: -0.079em;
+  letter-spacing: -0.069em;
   font-weight: 600;
   margin-left: -0.055em;
 }
@@ -219,7 +221,7 @@ i {
   font-style: normal;
 }
 p {
-  color: #c2c0bd;
+  color: var(--body);
   max-width: 64ch;
 }
 .copy p,
@@ -257,15 +259,15 @@ figcaption {
   bottom: 0;
   right: 0;
   gap: 12px;
-  color: #ccc;
+  color: var(--body);
 }
 figcaption button {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid #515151;
+  border: 1px solid var(--edge);
   line-height: 1;
-  background: #101010;
+  background: var(--bg);
 }
 output {
   min-width: 112px;
@@ -331,7 +333,7 @@ sup {
 .row:hover > span,
 .row:focus-visible > span {
   background: var(--accent);
-  color: #101010;
+  color: var(--bg);
 }
 .row h3,
 .row > span {
@@ -411,22 +413,13 @@ footer h2 {
   white-space: nowrap;
   font-size: 15px;
 }
-.case:nth-of-type(3) {
-  --accent: #a9caff;
-}
-.case:nth-of-type(4) {
-  --accent: #bed797;
-}
-.case:nth-of-type(5) {
-  --accent: #efc283;
-}
 h4 {
   margin: 38px 0 14px;
 }
 .flow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #191919;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
@@ -451,7 +444,7 @@ summary:focus-visible {
 }
 details[open] summary {
   background: var(--accent);
-  color: #111;
+  color: var(--on-accent);
 }
 .flow p,
 .flow details::details-content {
@@ -542,7 +535,7 @@ strong {
     top: 100%;
     left: 0;
     padding: 24px 5.5%;
-    background: #181818;
+    background: var(--surface);
   }
   .hero {
     display: flex;
@@ -700,7 +693,7 @@ strong {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #111;
+  background: var(--on-accent);
   transform-origin: left;
 }
 @media (max-width: 1080px) {
@@ -728,4 +721,19 @@ strong {
   * {
     transition: none !important;
   }
+}
+
+.tools {display:flex;align-items:center;gap:16px}
+.theme{width:42px;height:42px;border:1px solid var(--edge);border-radius:50%;color:var(--ink)}
+.theme svg{width:22px;margin:auto;display:block}
+.theme svg>*{transform-origin:center;transition:transform .44s var(--ease),opacity .24s}
+.theme[aria-pressed=true] g,.theme[aria-pressed=false] svg>path{opacity:0;transform:rotate(-105deg) scale(.25)}
+.theme:hover,figcaption button:hover{background:var(--surface);border-color:var(--accent);color:var(--accent)}
+.bar nav a{position:relative}
+.bar nav a:after{content:"";position:absolute;left:0;bottom:-5px;width:100%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.bar nav a:hover:after{transform:scaleX(1)}
+.row:is(:hover,:focus-visible){background:linear-gradient(90deg,transparent,var(--wash),transparent)}
+@media(max-width:740px){.tools{gap:9px}.bar{gap:10px}.theme{width:39px;height:39px}}
+@media(prefers-reduced-motion:no-preference){
+body,header,footer,.flow,figcaption button{transition:background-color .35s,color .3s}
 }

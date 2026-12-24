@@ -1,3 +1,20 @@
+const root=document.documentElement
+const theme=document.querySelector(".theme")
+function applyTheme(light=false){
+ root.dataset.theme=light?"light":"dark"
+ theme?.setAttribute("aria-pressed",String(light))
+ document.querySelector('meta[name=theme-color]')?.setAttribute("content",light?"#f9fbff":"#040915")
+ window.dispatchEvent(new Event("themechange"))
+}
+if(theme instanceof HTMLButtonElement){
+ theme.hidden=false
+ applyTheme(root.dataset.theme==="light")
+ theme.onclick=()=>{
+ applyTheme(root.dataset.theme!=="light")
+ try{localStorage.setItem("portfolio-theme",root.dataset.theme||"dark")}catch{/* storage may be disabled */}
+ }
+ window.addEventListener("pageshow",()=>{try{applyTheme(localStorage.getItem("portfolio-theme")==="light")}catch{}})
+}
 const menu = document.querySelector("#menu");
 const nav = document.querySelector("#nav-links");
 if (menu instanceof HTMLButtonElement && nav) {
