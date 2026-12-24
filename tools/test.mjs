@@ -59,7 +59,24 @@ try {
       audit.violations.map((x) => [x.id, x.nodes[0].target]),
       [],
     );
+    if (name === "index")
+      assert(
+        ["high", "balanced", "low"].includes(
+          await p.locator(".stage").getAttribute("data-quality"),
+        ),
+      );
     await shot(name);
+    await p.click(".theme");
+    await p.waitForTimeout(650);
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "light");
+    await shot(name + "-light");
+    const auditLight = await new AxeBuilder({ page: p }).analyze();
+    assert.deepEqual(
+      auditLight.violations.map((v) => [v.id, v.nodes[0].target]),
+      [],
+    );
+    await p.click(".theme");
+    await p.waitForTimeout(450);
     if (name === "work") {
       for (const el of await p.locator(".case").all()) {
         await el.scrollIntoViewIfNeeded();
@@ -86,6 +103,10 @@ try {
       );
       if (width === 390) {
         await shot(name + "-mobile");
+        await p.click(".theme");
+        await p.waitForTimeout(600);
+        await shot(name + "-mobile-light");
+        await p.click(".theme");
         await p.click("#menu");
         assert(await p.locator("#nav-links").isVisible());
         await p.keyboard.press("Escape");
@@ -100,6 +121,10 @@ try {
     assert(existsSync(file), file);
     if (hash) assert(ids[file].includes(hash), href);
   }
+  // Exercise the direct GL path too. The page loop above exercised the worker.
+  await p.addInitScript(() => {
+    window.Worker = undefined;
+  });
   await p.goto(base);
   await p.mouse.move(870, 450);
   const canvas = p.locator("canvas");
@@ -124,6 +149,8 @@ try {
     );
     const active = draws;
     await new Promise((resolve) => setTimeout(resolve, 800));
+    document.querySelector(".pause").click();
+    await new Promise((resolve) => setTimeout(resolve, 200));
     const settled = draws;
     await new Promise((resolve) => setTimeout(resolve, 250));
     return {
@@ -138,6 +165,8 @@ try {
   console.log("Motion sample", perf);
   assert.equal(perf.error, 0);
   assert.equal(perf.idleDraws, 0);
+  assert(perf.draws > 0);
+  await p.click(".pause");
   for (const form of ["Interlock", "Helix", "Trefoil"]) {
     await p.getByRole("button", { name: "Next form" }).click();
     await p.waitForTimeout(1150);
@@ -147,27 +176,36 @@ try {
       .screenshot({ path: "artifacts/" + form + ".png" });
   }
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await canvas.waitFor({ state: "detached" });
-  assert(await p.locator(".stage img").isVisible());
+  await p.locator(".pause").waitFor({ state: "hidden", timeout: 3500 });
+  assert(await canvas.isVisible());
   await p.click('a[href="#work"]');
   await shot("selected");
   await p.click('a[href="work.html#eligicore"]');
   assert(p.url().endsWith("#eligicore"));
+  await p.click(".theme");
+  await p.goto(base + "about.html");
+  assert.equal(await p.locator(".theme").getAttribute("aria-pressed"), "true");
   const fallback = await browser.newPage({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
   });
   await fallback.goto(base);
-  assert(await fallback.locator(".stage img").isVisible());
+  assert(await fallback.locator("h1").isVisible());
   assert(await fallback.locator("#nav-links").isVisible());
   const noGpu = await browser.newPage();
   await noGpu.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
+    window.Worker = undefined;
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === "webgl2" ? null : original.call(this, type, ...args);
+    };
   });
   await noGpu.goto(base);
   await noGpu.mouse.move(100, 100);
-  await noGpu.locator("figcaption").waitFor({ state: "hidden", timeout: 3000 });
-  assert(await noGpu.locator(".stage img").isVisible());
+  await noGpu
+    .locator('[data-quality="fallback"] canvas')
+    .waitFor({ timeout: 4000 });
+  await noGpu.screenshot({ path: "artifacts/fallback.png" });
   assert.deepEqual(errors, []);
   console.log("Links, graphics and fallback checks passed");
 } finally {
