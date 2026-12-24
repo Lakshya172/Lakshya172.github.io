@@ -77,6 +77,13 @@ try {
     );
     await p.click(".theme");
     await p.waitForTimeout(450);
+    for (const lab of await p.locator(".lab").all()) {
+      await lab.locator("input").first().focus();
+      await p.keyboard.press("ArrowRight");
+      assert(await lab.locator("p.s2").isVisible());
+      await p.keyboard.press("ArrowLeft");
+    }
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     if (name === "work") {
       for (const el of await p.locator(".case").all()) {
         await el.scrollIntoViewIfNeeded();
@@ -106,6 +113,14 @@ try {
         ),
         name + width,
       );
+      await p.click(".theme");
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        name + " light " + width,
+      );
+      await p.click(".theme");
       if (width === 390) {
         await shot(name + "-mobile");
         await p.click(".theme");
