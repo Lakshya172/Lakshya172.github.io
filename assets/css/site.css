@@ -549,10 +549,10 @@ strong {
     justify-content: space-between;
     padding: 8px 0;
   }
-  header:has(#menu:not([hidden])) nav {
+  header .bar nav {
     display: none;
   }
-  header:has(#menu[aria-expanded="true"]) nav {
+  header:has(#menu[aria-expanded="true"]) .bar nav {
     display: flex;
     position: absolute;
     top: 100%;
@@ -876,3 +876,6 @@ figure {
     transition: none;
   }
 }
+
+.theme[hidden]{display:block;visibility:hidden}
+@media(max-width:740px){#menu[hidden]{display:block;visibility:hidden}}

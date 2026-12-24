@@ -64,12 +64,29 @@ export function mount(stage) {
     opts = { signal: events.signal };
   const canvas = document.createElement("canvas");
   const backup = document.createElement("canvas");
-  const gl = canvas.getContext("webgl2", {
-    alpha: true,
-    depth: false,
-    antialias: false,
-    powerPreference: "low-power",
-  });
+  /** @type {Worker|undefined} */
+  let worker;
+  let busy = false;
+  if (
+    typeof Worker !== "undefined" &&
+    typeof canvas.transferControlToOffscreen === "function"
+  ) {
+    try {
+      worker = new Worker(new URL("./particle-worker.js", import.meta.url), {
+        type: "module",
+      });
+    } catch {
+      /* use main-thread rendering */
+    }
+  }
+  const gl = worker
+    ? null
+    : canvas.getContext("webgl2", {
+        alpha: true,
+        depth: false,
+        antialias: false,
+        powerPreference: "low-power",
+      });
   const forms = ["Trefoil", "Orbit", "Interlock", "Helix"];
   const theme = () =>
     Number(document.documentElement.dataset.theme === "light");
@@ -114,7 +131,10 @@ export function mount(stage) {
         ),
       ),
     );
-    if (surface.width !== size || surface.height !== size)
+    if (
+      (!worker || surface === backup) &&
+      (surface.width !== size || surface.height !== size)
+    )
       surface.width = surface.height = size;
     state.size = size;
     stage.dataset.quality =
@@ -127,7 +147,16 @@ export function mount(stage) {
     renderer.dispose();
     surface = backup;
     renderer = streams(backup);
-    if (gl && !forceFallback) {
+    if (worker && !forceFallback) {
+      surface = canvas;
+      renderer = {
+        dispose() {},
+        draw(scene) {
+          busy = true;
+          worker?.postMessage(scene);
+        },
+      };
+    } else if (gl && !forceFallback) {
       try {
         renderer = particles(gl);
         surface = canvas;
@@ -179,7 +208,9 @@ export function mount(stage) {
     const still = paused || reduced.matches;
     const delta = last ? now - last : 0;
     if (!still) frame = requestAnimationFrame(draw);
+    if (worker && !surface.isConnected) return;
     const interval = 1000 / (surface === backup ? 30 : 60);
+    if (surface === canvas && busy) return;
     if (!dirty && now < due - 1) return;
     due = due && now - due < interval ? due + interval : now + interval;
     if (!still && !dirty) measure(delta);
@@ -289,13 +320,37 @@ export function mount(stage) {
     reset();
   });
   controls.hidden = false;
-  connect();
+  if (worker) {
+    const fail = () => {
+      worker?.terminate();
+      worker = undefined;
+      busy = false;
+      connect(true);
+    };
+    worker.onerror = fail;
+    worker.onmessage = ({ data }) => {
+      busy = false;
+      if (data === "ready") {
+        connect();
+        reset();
+      } else if (data === "lost") connect(true);
+      else if (data === "failed") fail();
+      else if (dirty) invalidate();
+    };
+    try {
+      const transfer = canvas.transferControlToOffscreen();
+      worker.postMessage(transfer, [transfer]);
+    } catch {
+      fail();
+    }
+  } else connect();
   select(0);
   sync();
   bounds.observe(stage);
   visibility.observe(stage);
   return () => {
     events.abort();
+    worker?.terminate();
     cancelAnimationFrame(frame);
     bounds.disconnect();
     visibility.disconnect();

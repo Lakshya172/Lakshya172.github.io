@@ -34,6 +34,7 @@ def render(page, desc, content):
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:type" content="website"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{base}assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>.stage,.hero figure,.theme[hidden]{{display:none}}.bar nav{{display:flex!important}}.hero{{grid-template-columns:1fr}}</style></noscript>
 <script>try{{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}}catch{{}}</script>
 <link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>

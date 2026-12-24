@@ -4,7 +4,7 @@
   "scripts": {
     "build": "python -B tools/build.py",
     "lint": "eslint assets/js tools/test.mjs",
-    "typecheck": "tsc --allowJs --checkJs --noEmit --target es2022 --module esnext --skipLibCheck --strict assets/js/site.js assets/js/sculpture.js",
+    "typecheck": "tsc --allowJs --checkJs --noEmit --target es2022 --module esnext --skipLibCheck --strict assets/js/site.js assets/js/sculpture.js assets/js/particle-worker.js",
     "test": "node tools/test.mjs"
   },
   "devDependencies": {

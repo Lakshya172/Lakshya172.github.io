@@ -22,7 +22,7 @@ if (theme instanceof HTMLButtonElement) {
   window.addEventListener("pageshow", () => {
     try {
       applyTheme(localStorage.getItem("portfolio-theme") === "light");
-    } catch {}
+    } catch { /* Keep the in-memory preference when storage is blocked. */ }
   });
 }
 const menu = document.querySelector("#menu");
