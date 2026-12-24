@@ -1,0 +1,176 @@
+// Run after the static build. CHROME_CHANNEL can also be set to msedge.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+import AxeBuilder from "@axe-core/playwright";
+import { once } from "node:events";
+import { createServer } from "node:net";
+const probe = createServer().listen(0, "127.0.0.1");
+await once(probe, "listening");
+const port = probe.address().port;
+probe.close();
+const base = "http://127.0.0.1:" + port + "/";
+const server = spawn("python", [
+  "-m",
+  "http.server",
+  String(port),
+  "--bind",
+  "127.0.0.1",
+]);
+const errors = [];
+let browser;
+try {
+  browser = await chromium.launch({
+    channel: process.env.CHROME_CHANNEL || "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 960 },
+  });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  p.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  const ids = {},
+    links = [];
+  mkdirSync("artifacts", { recursive: true });
+  const shot = (name) => p.screenshot({ path: "artifacts/" + name + ".png" });
+  for (const name of ["index", "work", "about", "journal", "resume"]) {
+    await p.goto(base + name + ".html");
+    await p.waitForTimeout(650);
+    assert.equal(await p.locator("h1").count(), 1);
+    const route = name + ".html";
+    ids[route] = await p
+      .locator("[id]")
+      .evaluateAll((nodes) => nodes.map((el) => el.id));
+    assert.equal(ids[route].length, new Set(ids[route]).size);
+    links.push(
+      ...(await p
+        .locator("a")
+        .evaluateAll((nodes) => nodes.map((a) => a.href))),
+    );
+    const audit = await new AxeBuilder({ page: p }).analyze();
+    assert.deepEqual(
+      audit.violations.map((x) => [x.id, x.nodes[0].target]),
+      [],
+    );
+    await shot(name);
+    if (name === "work") {
+      for (const el of await p.locator(".case").all()) {
+        await el.scrollIntoViewIfNeeded();
+        for (const step of await el.locator("summary").all()) {
+          if (!(await step.evaluate((node) => node.parentElement.open)))
+            await step.click();
+          assert.equal(await el.locator("details[open]").count(), 1);
+          assert(await el.locator("details[open] p").isVisible());
+        }
+      }
+      await p.goto(base + "work.html#rinky");
+      await p.waitForTimeout(950);
+      await shot("case");
+      await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    }
+    for (const width of [2560, 1280, 820, 390, 320, 1440]) {
+      await p.setViewportSize({ width, height: width <= 390 ? 844 : 960 });
+      await p.waitForTimeout(100);
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        name + width,
+      );
+      if (width === 390) {
+        await shot(name + "-mobile");
+        await p.click("#menu");
+        assert(await p.locator("#nav-links").isVisible());
+        await p.keyboard.press("Escape");
+        assert(!(await p.locator("#nav-links").isVisible()));
+      }
+    }
+    console.log(name, "layout, menu and axe passed");
+  }
+  for (const href of new Set(links)) {
+    if (!href.startsWith(base)) continue;
+    const [file, hash] = href.slice(base.length).split("#");
+    assert(existsSync(file), file);
+    if (hash) assert(ids[file].includes(hash), href);
+  }
+  await p.goto(base);
+  await p.mouse.move(870, 450);
+  const canvas = p.locator("canvas");
+  await canvas.waitFor({ timeout: 5000 });
+  await p.getByRole("button", { name: "Next form" }).click();
+  assert.match(await p.locator("output").innerText(), /Orbit/i);
+  const perf = await p.evaluate(async () => {
+    const gl = document.querySelector("canvas").getContext("webgl2");
+    let draws = 0;
+    const draw = gl.drawArrays.bind(gl);
+    gl.drawArrays = (...args) => {
+      draws++;
+      draw(...args);
+    };
+    const times = [];
+    await new Promise((done) =>
+      requestAnimationFrame(function tick(t) {
+        times.push(t);
+        if (t - times[0] < 900) requestAnimationFrame(tick);
+        else done();
+      }),
+    );
+    const active = draws;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    const settled = draws;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return {
+      idleDraws: draws - settled,
+      frames: times.length,
+      elapsed: times.at(-1) - times[0],
+      draws: active,
+      width: gl.drawingBufferWidth,
+      error: gl.getError(),
+    };
+  });
+  console.log("Motion sample", perf);
+  assert.equal(perf.error, 0);
+  assert.equal(perf.idleDraws, 0);
+  for (const form of ["Interlock", "Helix", "Trefoil"]) {
+    await p.getByRole("button", { name: "Next form" }).click();
+    await p.waitForTimeout(1150);
+    assert((await p.locator("output").textContent()).includes(form));
+    await p
+      .locator("figure")
+      .screenshot({ path: "artifacts/" + form + ".png" });
+  }
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await canvas.waitFor({ state: "detached" });
+  assert(await p.locator(".stage img").isVisible());
+  await p.click('a[href="#work"]');
+  await shot("selected");
+  await p.click('a[href="work.html#eligicore"]');
+  assert(p.url().endsWith("#eligicore"));
+  const fallback = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  await fallback.goto(base);
+  assert(await fallback.locator(".stage img").isVisible());
+  assert(await fallback.locator("#nav-links").isVisible());
+  const noGpu = await browser.newPage();
+  await noGpu.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await noGpu.goto(base);
+  await noGpu.mouse.move(100, 100);
+  await noGpu.locator("figcaption").waitFor({ state: "hidden", timeout: 3000 });
+  assert(await noGpu.locator(".stage img").isVisible());
+  assert.deepEqual(errors, []);
+  console.log("Links, graphics and fallback checks passed");
+} finally {
+  await browser?.close();
+  server.kill();
+}
