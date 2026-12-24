@@ -112,7 +112,7 @@ def case(i,c):
 
 
 rows = "".join(f"""<a class="row" href="work.html#{c['id']}"><small>0{i}</small>
-<div><h3>{c['name']}</h3><p>{c['kind']}</p></div><div class="stack">{c['stack']}</div>
+<div><h3>{c['name']}</h3><p>{c['kind']}</p></div><div class="stack"><span>{c['stack']}</span><span class="trace">{" → ".join(label for label,_ in c["flow"])}</span></div>
 <b>{c['result']}</b>{arrow}</a>""" for i,c in enumerate(cases,1))
 hero = f"""<section class="hero" id="intro"><div class="copy">
 <div class="label">Backend &amp; full-stack developer</div>
@@ -120,7 +120,7 @@ hero = f"""<section class="hero" id="intro"><div class="copy">
 <p>I build APIs, tune databases and make browser agents safer. Based in Kanpur, India.</p>
 <div class="actions"><a class="btn primary" href="#work">View work <span>↓</span></a>
 <a class="btn" href="resume.html">Resume {arrow}</a></div></div>
-<figure><div class="stage"><img src="assets/trefoil.webp" width="800" height="800" alt="A copper knot made of closely spaced metal ribs" fetchpriority="high"></div>
+<figure><div class="stage"><img src="assets/trefoil.webp" width="634" height="634" alt="A copper knot made of closely spaced metal ribs" fetchpriority="high"></div>
 <figcaption hidden><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
 <section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2>{link("All case studies","work.html")}</div>{rows}</section>"""
 render("index","Lakshya Agarwal builds backend systems and AI tools. Explore four engineering case studies, experience and resume.",
