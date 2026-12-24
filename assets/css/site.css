@@ -1684,3 +1684,6 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
     animation: arrive var(--enter) var(--ease);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .pause, .still { display: none; }
+}
