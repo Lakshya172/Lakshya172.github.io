@@ -3,14 +3,13 @@ cases = [
     dict(
         decision="I built a 15,000-line Python service and recorded 30 architecture decisions. Fitting a text model on every request repeated the most expensive shared work. A SHA-256 digest of the catalogue identifies the fitted model in a thread-safe LRU cache. A lock protects lookups and eviction. Fitting happens outside it, so simultaneous misses can duplicate work while unrelated requests proceed.",
         lesson="A cache hit must leave the verdict unchanged. I test reuse, changes to the catalogue and concurrent requests. Only catalogue data belongs in the cache.",
-        visual="""<div class="map"><div>PDF / DOCX → parsed resume</div>↓<div class="fork"><span>Eligibility<br>Hard rules</span><span>TF-IDF ranking<br>↑ Catalogue LRU</span></div>↓<div>FastAPI → React results</div></div>""",
         id="eligicore", name="EligiCore", date="Sep – Nov 2026", role="Developer",
         kind="Job eligibility API", stack="Python · FastAPI · React",
         repo="eligicore", result="3,030 tests", figure="Trefoil",
         summary="A matching engine that separates the jobs you qualify for from the ones that fit your skills.",
         problem="A resume can match every keyword and still miss a hard requirement. I wanted applicants to see the reason before spending time on an application.",
         flow=[
-            ("Resume", "I built a React and TypeScript client and nine FastAPI endpoints. Pydantic checks incoming data and returns structured errors."),
+            ("Resume", "I extract structured candidate data from PDF and DOCX resumes. I built a React and TypeScript client and nine FastAPI endpoints. Pydantic checks incoming data and returns structured errors."),
             ("Eligibility", "The rules check eligibility independently of the similarity score. A high match cannot override a requirement."),
             ("Ranking", "TF-IDF and cosine similarity rank matches. I cache the catalogue vectorizer by content fingerprint and transform each candidate separately."),
             ("Storage", "SQLAlchemy supports SQLite and PostgreSQL. Six Alembic migrations track changes to the schema."),
@@ -21,7 +20,6 @@ cases = [
     dict(
         decision="I worked on input consistency and the execution permit. The team compared ONNX Runtime Web outputs on WebGPU and WebAssembly. Bisecting the vision graph isolated a WebGPU error in DequantizeLinear. A one-node reproducer exposed the fault without loading the entire model.",
         lesson="Mutation tests caught 14 of 16 injected faults. The two misses illustrate why I check whether tests fail when a safeguard breaks. For inference, I compare input bytes before investigating model weights.",
-        visual="""<div class="map"><div>Device · vision and redaction</div>↓ masked fields<div>Remote planner</div>↓ proposed action<div>Device · verify target → use permit once</div></div>""",
         id="pratibimb", name="PratiBimb", date="Sep – Oct 2026", role="Team project",
         kind="Privacy-first browser agent", stack="TypeScript · Python · ONNX",
         repo="pratibimb", result="150+ commits", figure="Orbit",
@@ -40,7 +38,7 @@ cases = [
     dict(
         decision="I traced the CI warning to the review inputs and corrected the CLI documentation. Excluding a directory would let a contributor conceal new code there. Following a symbolic link could direct the cleanup outside the checkout. My helper refuses links at every path component and only removes the two known byte sequences at their expected paths.",
         lesson="A review can lose information even when a command succeeds. I now check both revisions before interpreting an empty diagnostics list.",
-        visual="""<table><caption>Parse failures in CLI reports</caption><thead><tr><th>Before</th><th>After</th><th>Top-level errors</th></tr></thead><tbody><tr><td>Clean</td><td>Clean</td><td>None</td></tr><tr><td>Failed</td><td>Clean</td><td>None</td></tr><tr><td>Clean</td><td>Failed</td><td>After</td></tr><tr><td>Failed</td><td>Failed</td><td>After</td></tr></tbody></table>""",
+        visual="""<div class="visual"><table><caption>Parse failures in CLI reports</caption><thead><tr><th>Before</th><th>After</th><th>Top-level errors</th></tr></thead><tbody><tr><td>Clean</td><td>Clean</td><td>None</td></tr><tr><td>Failed</td><td>Clean</td><td>None</td></tr><tr><td>Clean</td><td>Failed</td><td>After</td></tr><tr><td>Failed</td><td>Failed</td><td>After</td></tr></tbody></table></div>""",
         id="cartograph", name="Cartograph", date="Dec 2026 – Present", role="Core Team Member, Security &amp; Bug Fixes",
         kind="Code analysis & CI", stack="Node.js · GitHub Actions",
         repo="cartograph", result="4 parse cases", figure="Interlock",
@@ -59,7 +57,6 @@ cases = [
     dict(
         decision="I manage deployment and maintenance as well as the storefront. Staff need full product records for editing, while a shopper browsing the collection only needs previews. I separated the list response from the detail view and addressed the database sort independently.",
         lesson="An index changed how the database found products. Field selection changed what the browser received. Measuring them separately helped me explain the outage and the smaller response to the client.",
-        visual="""<div class="bars">Catalogue response · before<br>53 MB<div></div>After<br>6.6 MB<div></div></div>""",
         id="rinky", name="Rinky Jewellers", date="Aug 2026 – Present", role="Freelance Full-Stack Developer",
         kind="Production storefront", stack="Node.js · Express · MongoDB",
         repo="rinky-commerce-engine", result="53 → 6.6 MB", figure="Helix",

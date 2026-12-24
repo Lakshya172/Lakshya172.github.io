@@ -2,6 +2,7 @@
 from html import escape
 from pathlib import Path
 from projects import cases
+from systems import feature, lab, stories
 
 root = Path(__file__).resolve().parents[1]
 pdf = "assets/files/lakshya-agarwal-resume.pdf"
@@ -116,18 +117,17 @@ def case(i,c):
         links += link("Live site",c["live"])
     return f"""<section class="case" id="{c['id']}">
 <div><small>0{i} / {c['kind']}</small><h2>{c['name']}</h2>
-<p>{c['role']}<br>{c['date']}</p><div class="links">{links}</div><div class="visual">{c["visual"]}</div></div>
-<div><h3>{c['summary']}</h3><p>{c['problem']}</p>
+<p>{c['role']}<br>{c['date']}</p><div class="links">{links}</div></div>
+<div><h3>{stories[c['id']][1]}</h3><p>{c['summary']} {c['problem']}</p>
+{lab(c)}
 <h4>Engineering decisions</h4><p>{c["decision"]}</p>
 <h4>Architecture · select a step</h4>{diagram(c)}
-<h4>Verification</h4><strong>{c['result']}</strong><p>{c['check']}</p>
+{c.get("visual","")}<h4>Verification</h4><strong>{c['result']}</strong><p>{c['check']}</p>
 <h4>What I learned</h4><p>{c["lesson"]}</p>
 <p class="tags">{c['tags']}</p></div></section>"""
 
 
-rows = "".join(f"""<a class="row" href="work.html#{c['id']}"><small>0{i}</small>
-<div><h3>{c['name']}</h3><p>{c['summary']}</p></div><div class="stack"><span>{c['stack']}</span><span class="trace">{" → ".join(label for label,_ in c["flow"])}</span></div>
-<b>{c['result']}</b>{arrow}</a>""" for i,c in enumerate(cases,1))
+rows = "".join(feature(i,c) for i,c in enumerate(cases,1))
 disciplines = [
     ("Backend &amp; systems","Cache shared job data while keeping each applicant’s resume separate.","M3 4H21V10H3ZM3 14H21V20H3ZM6 7H9M6 17H9"),
     ("Full-stack development","Connect a live shop and its admin tools to 31 REST endpoints.","M2 4H22V20H2ZM2 9H22M9 9V20"),
@@ -154,11 +154,11 @@ archive = section("archive","Earlier work",
     '<div id="adityanet">'+item("AdityaNet","Contributor to the Astro interface and verification checks for Aditya-L1 research data.")+'</div>'+
     '<div id="astra">'+item("ASTRA","Contributor to a stellar transient classification project using ONNX inference and WebGL visualisation.")+'</div>')
 render("work","Engineering case studies covering APIs, on-device inference, CI security and database performance.",
-       heading("Engineering case studies","Selected work","Explore a project, then open each step to follow the data through the system.")+
+       heading("Engineering case studies","Selected work","Trace a request, test a safety check or compare the cost of a production query.")+
        '<nav class="jump" aria-label="Projects">'+''.join(f'<a href="#{c["id"]}">{c["name"]}</a>' for c in cases)+'</nav>'+
        "".join(case(i,c) for i,c in enumerate(cases,1))+archive+'<div id="stack">'+expertise+'</div>')
 render("about","Lakshya Agarwal’s background, experience, education and engineering interests.",
-       '<div id="profile">'+heading("About me","Lakshya Agarwal","I’m a computer science student from Kanpur. I work on backend systems and the parts of AI applications that decide what software is allowed to do.")+'</div>'+
+       '<div id="profile">'+heading("About me","How I build software","I’m a computer science student from Kanpur. I work on backend systems and the parts of AI applications that decide what software is allowed to do.")+'</div>'+
        section("interests","How I work",item("Start with a failing case","A store outage taught me to distinguish database memory from network payload. Measuring both made the right fix much clearer.")+
                item("Test the boundary","In PratiBimb, the page can change while a model is deciding where to click. I focus on the gap between permission and action, especially when tasks run concurrently.")+
                item("Learn from the fix","I like backend work because a small change to a query or cache can affect every request. I turn failures into regression tests and keep notes on the trade-offs. "+link("Read my journal","journal.html"))+

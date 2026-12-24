@@ -262,12 +262,12 @@ export function mount(stage) {
   );
   prev.addEventListener("click", () => select(index - 1), opts);
   next.addEventListener("click", () => select(index + 1), opts);
-  document.querySelectorAll(".row").forEach((el, i) => {
-    for (const key of ["focus", "pointerenter"])
+  document.querySelectorAll(".feature").forEach((el, i) => {
+    for (const key of ["focusin", "pointerenter"])
       el.addEventListener(
         key,
         () => {
-          if (!mobile && !paused && !reduced.matches) select(i);
+          if (visible && !mobile && !paused && !reduced.matches) select(i);
         },
         opts,
       );
