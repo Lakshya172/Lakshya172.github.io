@@ -51,15 +51,22 @@ function streams(surface) {
 }
 
 /** @param {HTMLElement} stage */
-export function mount(stage) {
+export function mount(
+  stage,
+  reduced = matchMedia("(prefers-reduced-motion: reduce)"),
+) {
   const controls = stage.nextElementSibling;
   if (!(controls instanceof HTMLElement)) return () => {};
   const [pause, prev, next] = controls.querySelectorAll("button");
   const label = controls.querySelector("output");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
   const mobile = matchMedia("(pointer:coarse)").matches;
   const cores = navigator.hardwareConcurrency || 4;
-  const ceiling = cores <= 2 ? 0 : mobile || cores <= 6 ? 1 : 3;
+  const memory = Number(
+    "deviceMemory" in navigator ? navigator.deviceMemory : 8,
+  );
+  const ceiling = cores <= 2 ? 0 : mobile || memory <= 4 || cores <= 6 ? 1 : 3;
+  const material = document.querySelector(".material");
   const events = new AbortController(),
     opts = { signal: events.signal };
   const canvas = document.createElement("canvas");
@@ -144,6 +151,8 @@ export function mount(stage) {
       surface === backup
         ? "fallback"
         : ["low", "balanced", "high", "ultra"][state.level];
+    if (material instanceof HTMLElement)
+      material.dataset.tier = stage.dataset.quality;
     invalidate();
   }
   function connect(forceFallback = false) {

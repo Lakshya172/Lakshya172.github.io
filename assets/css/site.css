@@ -1469,7 +1469,7 @@ summary,
 @media (max-width: 740px) and (pointer: coarse) {
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
-      html:not(.quiet) .material > div {
+      html:not(.quiet) .material:not([data-tier="fallback"]) > div {
         animation: depth-mobile ease-in-out both;
         animation-timeline: scroll(root);
         transition: none;
@@ -1507,39 +1507,180 @@ summary,
 }
 
 /* The same fixed material shows through navigation and content. */
-header{pointer-events:none}
-.bar{position:relative}
-.bar :is(a,button,nav){pointer-events:auto}
-.brand span,.tools>.theme,.tools>.still,.bar nav,.bar .small,.brand img,#menu{
- transition:opacity 210ms var(--ease),transform 290ms var(--ease),visibility 210ms;
+header {
+  pointer-events: none;
 }
-.compact :is(.brand span,.theme,.still){opacity:0;visibility:hidden;transform:translateY(-7px);pointer-events:none}
-.compact .brand img{transform:scale(.82);transform-origin:left}
+.bar {
+  position: relative;
+}
+.bar :is(a, button, nav) {
+  pointer-events: auto;
+}
+.brand span,
+.tools > .theme,
+.tools > .still,
+.bar nav,
+.bar .small,
+.brand img,
+#menu {
+  transition:
+    opacity 210ms var(--ease),
+    transform 290ms var(--ease),
+    visibility 210ms;
+}
+.compact :is(.brand span, .theme, .still) {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-7px);
+  pointer-events: none;
+}
+.compact .brand img {
+  transform: scale(0.82);
+  transform-origin: left;
+}
 /* Feather only the two compact control areas when text scrolls behind them. */
-header{overflow-x:clip;overflow-y:visible}
-.bar:before,.bar:after{content:"";position:absolute;top:50%;width:150px;height:96px;transform:translateY(-50%);opacity:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse closest-side,var(--bg) 14%,transparent);transition:opacity 240ms var(--ease)}
-.bar:before{left:-55px}
-.bar:after{right:-78px;width:330px}
-.compact .bar:before,.compact .bar:after{opacity:.95}
-.compact #menu{color:var(--ink)}
-
-.compact .small{border-color:transparent}
-.compact .small,#menu{font-weight:700}
-.compact .brand{pointer-events:none}
-.compact .brand img{pointer-events:auto}
-.compact .brand:focus-visible{pointer-events:auto}
-@media(min-width:741px){
- .bar #menu{position:absolute;right:0;min-height:44px;width:56px}
- .bar #menu[hidden]{display:block;visibility:hidden;opacity:0;transform:translateY(-7px);pointer-events:none}
- .compact .small{transform:translateX(-53px)}
- .compact .bar nav{visibility:hidden;opacity:0;transform:translateY(-8px);pointer-events:none}
- .compact .bar nav a{pointer-events:none}
+header {
+  overflow-x: clip;
+  overflow-y: visible;
 }
-header.compact:has(#menu[aria-expanded=true]) .bar nav{
- display:flex;position:absolute;right:0;left:auto;top:90%;width:min(100%,300px);
- flex-direction:column;align-items:stretch;gap:0;padding:14px 24px;background:var(--surface);
- visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:none;
+.bar:before,
+.bar:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 150px;
+  height: 96px;
+  transform: translateY(-50%);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, var(--bg) 14%, transparent);
+  transition: opacity 240ms var(--ease);
 }
-header.compact:has(#menu[aria-expanded=true]) nav a{pointer-events:auto;padding:10px}
-@media(max-width:740px){header:not(.compact) .bar nav{width:100%;left:0}.compact .small{transform:translateX(5px)}}
+.bar:before {
+  left: -55px;
+}
+.bar:after {
+  right: -78px;
+  width: 330px;
+}
+.compact .bar:before,
+.compact .bar:after {
+  opacity: 0.95;
+}
+.compact #menu {
+  color: var(--ink);
+}
 
+.compact .small {
+  border-color: transparent;
+}
+.compact .small,
+#menu {
+  font-weight: 700;
+}
+.compact .brand {
+  pointer-events: none;
+}
+.compact .brand img {
+  pointer-events: auto;
+}
+.compact .brand:focus-visible {
+  pointer-events: auto;
+}
+@media (min-width: 741px) {
+  .bar #menu {
+    position: absolute;
+    right: 0;
+    min-height: 44px;
+    width: 56px;
+  }
+  .bar #menu[hidden] {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-7px);
+    pointer-events: none;
+  }
+  .compact .small {
+    transform: translateX(-53px);
+  }
+  .compact .bar nav {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+  }
+  .compact .bar nav a {
+    pointer-events: none;
+  }
+}
+header.compact:has(#menu[aria-expanded="true"]) .bar nav {
+  display: flex;
+  position: absolute;
+  right: 0;
+  left: auto;
+  top: 90%;
+  width: min(100%, 300px);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 14px 24px;
+  background: var(--surface);
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: none;
+}
+header.compact:has(#menu[aria-expanded="true"]) nav a {
+  pointer-events: auto;
+  padding: 10px;
+}
+@media (max-width: 740px) {
+  header:not(.compact) .bar nav {
+    width: 100%;
+    left: 0;
+  }
+  .compact .small {
+    transform: translateX(5px);
+  }
+}
+
+.material.suspended :is(i, b),
+.material[data-tier="fallback"] :is(i, b),
+.material[data-tier="low"] i {
+  animation-play-state: paused;
+}
+.material:is([data-tier="balanced"], [data-tier="low"], [data-tier="fallback"])
+  b {
+  display: none;
+}
+.material[data-tier="ultra"] b {
+  opacity: 0.57;
+}
+[data-theme="light"] .material[data-tier="ultra"] b {
+  opacity: 0.33;
+}
+.material b {
+  transition: opacity 950ms var(--ease);
+}
+@media (min-width: 741px) {
+  .material i {
+    inset: -10%;
+  }
+  .material b {
+    inset: -8%;
+  }
+  .material:after {
+    opacity: 0.108;
+  }
+  .material[data-tier="balanced"] i {
+    animation-duration: 24s;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copy .label {
+    animation: arrive var(--enter) var(--ease);
+  }
+}
