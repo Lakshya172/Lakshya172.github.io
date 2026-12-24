@@ -26,15 +26,35 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 - Four case studies include a problem, role, architecture steps, verification and source links. Each step uses native details and summary. The work archive keeps attendance, adityanet and astra fragment URLs. The old journal topics are short notes.
 - Resume content and metrics follow the owner-selected TrackMyTech document. The PDF is published at assets/files/lakshya-agarwal-resume.pdf. Replace that asset and review skills, experience, dates, contact details and case metrics together when updating it.
 - [Cartograph PR](https://github.com/Rexy-5097/cartograph/pull/291) describes the CI work. [PratiBimb experiment](https://github.com/Lakshya172/pratibimb/commit/7ebe99f011aadccc0068dba6795c0fc332700660) covers browser memory. [EligiCore](https://github.com/Lakshya172/eligicore) and [Rinky](https://github.com/Lakshya172/rinky-commerce-engine) provide additional implementation context.
-- assets/css/site.css defines tokens, responsive layouts and native scroll and page transitions. Manrope and IBM Plex Mono are local Latin WOFF2 subsets with licenses in assets/fonts. Shared assets use normal HTTP caching under the Pages cache policy.
+- assets/css/site.css defines tokens, responsive layouts and native scrolling. Manrope and IBM Plex Mono are local Latin WOFF2 subsets with licenses in assets/fonts. Shared assets use normal HTTP caching under the Pages cache policy.
 - assets/js/site.js handles navigation, theme persistence and lazy loading. The inline theme check in the shared head runs before paint. The dark palette is the default. The switch stores an explicit choice locally where storage is available.
 - assets/js/sculpture.js owns one requestAnimationFrame scheduler. A visible hero animates until paused, hidden or offscreen. Reduced motion draws on demand. Arrow controls select one of four forms. Pointer movement tilts the camera, drag rotates the formation and scroll changes the pose. A procedural 2D stream renderer covers missing WebGL and context loss. Without JavaScript, the hero graphic is omitted and navigation stays accessible.
 - assets/js/particles.js generates each point from its vertex ID, a low-discrepancy sequence and a moving parametric path. Four form weights, pointer data, time and palette are uniforms. One POINTS call draws the frame without geometry uploads or post-processing. assets/js/particle-worker.js owns WebGL 2 when OffscreenCanvas is available. Only one frame can be outstanding. Direct WebGL covers browsers without offscreen support. Page teardown terminates the worker and releases listeners and rendering resources.
-- The initial ceiling depends on logical cores and pointer type. High, balanced and low use 58,000 / 26,000 / 9,200 points, capped at 1150 / 740 / 420 pixels per side. Two slow 1.1-second windows trigger a downgrade. Seven fast windows allow an upgrade within the device ceiling. Sustained frame intervals over 42 ms at low quality can switch the renderer to 2D.
+- Ultra, high, balanced and low use 58,000 / 36,000 / 18,000 / 8,000 points capped at 1150 / 880 / 640 / 420 pixels per side. Start at high or below according to cores and pointer type. Balanced and low skip extra shader noise. Two slow 1.1-second windows trigger a downgrade with a three-second cooldown. Seven fast windows allow an upgrade with a five-second cooldown. Sustained intervals above 42 ms at low quality can switch to 2D.
 - assets/preview.jpg is only for social metadata. No image or video supplies the visible sculpture.
 - The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, form changes, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
 
-## Graphics revision measurements
+## V3 lab comparison
+
+Chrome on Windows, Python loopback server, one simulated mobile Lighthouse 13.9.1 run per revision. All four scores stayed at 100. CLS and total blocking time stayed at zero. No new runtime packages. Lighthouse still flagged unminified CSS and local caching.
+
+| Measurement | Main 17c793a | V3 |
+| --- | ---: | ---: |
+| Largest contentful paint | 1565 ms | 904 ms |
+| Transfer | 81,020 B | 87,694 B |
+| Button geometry reads | 41 | 1 |
+| Style recalculations desktop / mobile | 226 / 239 | 123 / 123 |
+| Peak click duration desktop / mobile | 56 / 112 ms | 56 / 96 ms |
+| Total task time desktop / mobile | 566 / 2843 ms | 606 / 2628 ms |
+| Median Work navigation to visible summary | 161 ms | 127 ms |
+
+DevTools Protocol samples covered four theme changes, 96 scroll steps and either a 40-move pointer sweep at 1366 × 768 or four menu taps at 390 × 844 with 4× CPU throttling and two reported cores. The button now measures once on entry and moves only its arrow. Removing scroll timelines and page snapshots reduces style work during navigation. Four navigation cycles include automation overhead. Main JS heap after forced collection settled near 1.20 MB in both runs. Event Timing samples cannot establish field INP. V3 adds 49 home DOM elements. Long tasks included one desktop event of 57 ms and two simulated mobile events of 59 and 54 ms, compared with one desktop event of 60 ms and none on mobile before.
+
+Five-second samples counted 59.8 high and 60.2 low worker submissions per second. A 30-second sample reached Ultra and averaged 59.8 submissions per second. All stopped offscreen. Actual displayed FPS depends on the GPU. Direct WebGL recovered after simulated context loss. Chrome checks covered 320–2560 CSS pixels. Firefox and Edge passed form switching and theme persistence. Physical devices, Safari and long-term thermal behavior remain untested.
+
+The owner brief supplements the selected resume for PratiBimb mutation counts. See the team’s [operator report](https://github.com/ronitsaha11/pratibimb/blob/HEAD/agentos/registry/model-registry.md) and [input comparison](https://github.com/ronitsaha11/pratibimb/blob/HEAD/artifacts/experiments/W1-QG03a-t1-production-robustness/decision.md).
+
+## Earlier graphics revision measurements
 
 Local mobile Lighthouse 13.9.1, default simulated throttling, headless Chrome on Windows, both revisions via Python HTTP server on loopback. One comparison run per build. Use the root URL with fresh browser profiles. These are lab measurements and individual runs vary.
 
