@@ -28,7 +28,9 @@ if (theme instanceof HTMLButtonElement) {
 const menu = document.querySelector("#menu");
 const nav = document.querySelector("#nav-links");
 if (menu instanceof HTMLButtonElement && nav) {
-  const close = () => menu.setAttribute("aria-expanded", "false");
+  const close = () => {
+ if(menu.getAttribute('aria-expanded')==='true') menu.setAttribute("aria-expanded", "false");
+};
   const query = matchMedia("(max-width:740px)");
   function resizeMenu() {
     if (menu instanceof HTMLButtonElement) {
@@ -41,7 +43,7 @@ if (menu instanceof HTMLButtonElement && nav) {
   menu.onclick = () => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
-    if (open) nav.querySelector("a")?.focus();
+    if (open) nav.querySelector("a")?.focus({preventScroll:true});
   };
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
@@ -50,7 +52,7 @@ if (menu instanceof HTMLButtonElement && nav) {
     }
   });
   document.addEventListener("click", (e) => {
-    if (e.target !== menu) close();
+    if(query.matches && e.target !== menu) close();
   });
   nav.addEventListener("focusout", (e) => {
     if (
@@ -99,18 +101,20 @@ if (stage instanceof HTMLElement) {
   });
   init();
 }
-if (matchMedia("(pointer:fine)").matches) {
-  for (const el of document.querySelectorAll(".btn")) {
-    if (!(el instanceof HTMLElement)) continue;
-    el.addEventListener("pointermove", (e) => {
-      if (motion.matches) return;
-      const box = el.getBoundingClientRect();
-      el.style.translate =
-        (e.clientX - box.left - box.width / 2) * 0.055 +
-        "px " +
-        (e.clientY - box.top - box.height / 2) * 0.11 +
-        "px";
-    });
-    el.onpointerleave = () => (el.style.translate = "");
-  }
+// Cache geometry for each visit. The button hit box stays stationary.
+if(matchMedia("(hover:hover) and (pointer:fine)").matches){
+ for(const button of document.querySelectorAll('.actions .btn')){
+  if(!(button instanceof HTMLElement))continue
+  let cx=0,cy=0
+  button.addEventListener("pointerenter",e=>{
+   if(motion.matches || e.pointerType!=="mouse")return
+   const box=button.getBoundingClientRect()
+   cx=box.left+box.width/2;cy=box.top+box.height/2
+  })
+  button.addEventListener("pointermove",e=>{
+   if(motion.matches || e.pointerType!=="mouse")return
+   button.style.setProperty("--pull",Math.max(-4,Math.min(4,(e.clientX-cx)*.055))+"px "+Math.max(-2,Math.min(2,(e.clientY-cy)*.1))+"px")
+  })
+  button.addEventListener("pointerleave",()=>button.style.removeProperty("--pull"))
+ }
 }

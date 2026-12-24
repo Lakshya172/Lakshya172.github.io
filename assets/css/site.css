@@ -10,6 +10,16 @@
   font-display: swap;
 }
 :root {
+ --press:90ms;
+ --hover:160ms;
+ --enter:260ms;
+ --exit:120ms;
+ --reveal:380ms;
+ --page:170ms;
+ --theme:210ms;
+ --spring:cubic-bezier(.2,1.32,.5,1);
+ --focus:var(--accent);
+ --shadow:0 10px 32px #08193b1c;
   --bg: #040915;
   --ink: #f6f9ff;
   --dim: #9caecc;
@@ -67,9 +77,9 @@ summary {
   color: inherit;
   text-decoration: none;
   transition:
-    color 0.2s,
-    background-color 0.2s,
-    border-color 0.2s;
+    color var(--hover),
+    background-color var(--hover),
+    border-color var(--hover);
 }
 button {
   padding: 0;
@@ -78,7 +88,7 @@ button {
   font: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 5px;
 }
 a:hover,
@@ -361,8 +371,8 @@ sup {
 .row h3,
 .row > span {
   transition:
-    transform 0.35s,
-    background 0.25s;
+    transform var(--theme),
+    background var(--hover);
 }
 .stack {
   color: var(--dim);
@@ -644,9 +654,7 @@ strong {
   :root {
     scroll-behavior: smooth;
   }
-  @view-transition {
-    navigation: auto;
-  }
+
   @keyframes arrive {
     from {
       opacity: 0;
@@ -654,28 +662,14 @@ strong {
     }
   }
   .hero h1 span,
-  .lead h1,
-  .flow p {
-    animation: arrive 0.46s ease-out backwards;
+  .lead h1 {
+    animation: arrive var(--reveal) var(--ease) backwards;
   }
   .hero h1 span + span {
-    animation-delay: 0.075s;
+    animation-delay: 45ms;
   }
   .row:hover h3 {
     transform: translateX(6px);
-  }
-  @keyframes rise {
-    from {
-      transform: translateY(14px);
-    }
-  }
-  @supports (animation-timeline: view()) {
-    .row,
-    .block article {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
   }
 }
 .stack {
@@ -686,8 +680,8 @@ strong {
 .stack span {
   grid-area: 1/1;
   transition:
-    opacity 0.25s,
-    transform 0.3s;
+    opacity var(--hover),
+    transform var(--enter);
 }
 .trace {
   color: var(--accent);
@@ -727,9 +721,9 @@ strong {
 @media (prefers-reduced-motion: no-preference) {
   .btn {
     transition:
-      translate 0.25s ease-out,
-      color 0.2s,
-      background-color 0.2s;
+      translate var(--hover) ease-out,
+      color var(--hover),
+      background-color var(--hover);
   }
   @keyframes progress {
     from {
@@ -737,7 +731,7 @@ strong {
     }
   }
   .flow details[open] summary:before {
-    animation: progress 0.42s ease-out;
+    animation: progress var(--enter) var(--ease);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -766,7 +760,7 @@ strong {
 .theme svg > * {
   transform-origin: center;
   transition:
-    transform 0.44s var(--ease),
+    transform var(--enter) var(--ease),
     opacity 0.24s;
 }
 .theme[aria-pressed="true"] g,
@@ -793,7 +787,7 @@ figcaption button:hover {
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.3s var(--ease);
+  transition: transform var(--enter) var(--ease);
 }
 .bar nav a:hover:after {
   transform: scaleX(1);
@@ -820,8 +814,8 @@ figcaption button:hover {
   .flow,
   figcaption button {
     transition:
-      background-color 0.35s,
-      color 0.3s;
+      background-color var(--theme),
+      color var(--enter);
   }
 }
 
@@ -879,3 +873,14 @@ figure {
 
 .theme[hidden]{display:block;visibility:hidden}
 @media(max-width:740px){#menu[hidden]{display:block;visibility:hidden}}
+
+:is(button,a,summary){touch-action:manipulation}
+:is(button,a,summary):active{opacity:.74;transition-duration:var(--press)}
+@media(prefers-reduced-motion:no-preference){
+ .btn:active,button:active{scale:.97}
+ .actions .btn span{translate:var(--pull,0 0);transition:translate var(--hover) var(--spring)}
+ .flow p{animation:arrive var(--page) var(--ease)}
+ .row:before{content:'';position:absolute;left:0;top:0;height:1px;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform var(--exit)}
+ .row:is(:hover,:focus-visible):before{transform:scaleX(1);transition-duration:var(--enter)}
+}
+@media (prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
