@@ -131,3 +131,25 @@ if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
     );
   }
 }
+
+const stopSurface=document.querySelector(".still");
+const surfaceLayer=document.querySelector(".material > div");
+if(stopSurface instanceof HTMLButtonElement && surfaceLayer instanceof HTMLElement){
+ const syncSurface=()=>{stopSurface.hidden=motion.matches;};
+ syncSurface();
+ motion.addEventListener("change",syncSurface);
+ stopSurface.onclick=()=>{
+ const stopped=root.classList.toggle("quiet");
+ stopSurface.setAttribute("aria-pressed",String(stopped));
+ };
+ let pending=0,x=0,y=0;
+ window.addEventListener("pointermove",event=>{
+ if (event.pointerType!=="mouse" || motion.matches || root.classList.contains("quiet"))return;
+ x=(event.clientX/innerWidth-.5)*4;
+ y=(event.clientY/innerHeight-.5)*4;
+ if(!pending)pending=requestAnimationFrame(()=>{
+ surfaceLayer.style.translate=x+"% "+y+"%";
+ pending=0;
+ });
+ },{passive:true});
+}

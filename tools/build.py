@@ -40,10 +40,11 @@ def render(page, desc, content):
 <link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
 <header><div class="wrap bar">
 <a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt="">Lakshya Agarwal</a>
 <nav id="nav-links" aria-label="Main">{nav}</nav>
-<div class="tools"><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
 <a class="btn small" href="#contact">Contact {arrow}</a></div>
 <button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
@@ -138,8 +139,8 @@ hero = f"""<section class="hero" id="intro"><div class="copy">
 <div class="label">Software developer · Kanpur, India</div>
 <h1><span>Lakshya</span> <span>Agarwal<i>.</i></span></h1>
 <h2>Backend, full-stack &amp; AI engineering</h2>
-<p>I build APIs, run a jewellery storefront and work on private browser automation. I’m studying computer science at Lovely Professional University, class of 2028.</p>
-<div class="actions"><a class="btn primary" href="#work">View Projects <span>↓</span></a>
+<p>I build reliable APIs and privacy-conscious AI tools. I study computer science at Lovely Professional University, class of 2028.</p>
+<div class="actions"><a class="btn primary" href="#work">Explore work <span>↓</span></a>
 <a class="btn" href="{pdf}" download>Download Resume <span>↓</span></a></div>
 <div class="links">{link("GitHub",github)}{link("LinkedIn",linkedin)}</div></div>
 <figure><div class="stage" role="img" aria-label="Flowing particle sculpture"></div>
