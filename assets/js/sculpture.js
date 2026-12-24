@@ -59,7 +59,7 @@ export function mount(stage) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const mobile = matchMedia("(pointer:coarse)").matches;
   const cores = navigator.hardwareConcurrency || 4;
-  const ceiling = cores <= 2 ? 0 : mobile || cores <= 6 ? 1 : 2;
+  const ceiling = cores <= 2 ? 0 : mobile || cores <= 6 ? 1 : 3;
   const events = new AbortController(),
     opts = { signal: events.signal };
   const canvas = document.createElement("canvas");
@@ -101,7 +101,7 @@ export function mount(stage) {
     py: 3,
     weights: new Float32Array([1, 0, 0, 0]),
     day: theme(),
-    level: ceiling,
+    level: Math.min(2, ceiling),
   };
   let index = 0,
     frame = 0,
@@ -118,16 +118,19 @@ export function mount(stage) {
     elapsed = 0,
     slow = 0,
     fast = 0;
+  let width = 1,
+    cooldown = 0;
   let surface = backup;
   let renderer = streams(backup);
   function resize() {
-    const scale = surface === backup ? 1 : [0.86, 1.25, 1.75][state.level];
+    width = Math.max(stage.clientWidth, 1);
+    const scale = surface === backup ? 1 : [0.86, 1.1, 1.45, 1.75][state.level];
     const size = Math.max(
       1,
       Math.round(
         Math.min(
-          [420, 740, 1150][state.level],
-          stage.clientWidth * Math.min(devicePixelRatio, scale),
+          [420, 640, 880, 1150][state.level],
+          width * Math.min(devicePixelRatio, scale),
         ),
       ),
     );
@@ -140,7 +143,7 @@ export function mount(stage) {
     stage.dataset.quality =
       surface === backup
         ? "fallback"
-        : ["low", "balanced", "high"][state.level];
+        : ["low", "balanced", "high", "ultra"][state.level];
     invalidate();
   }
   function connect(forceFallback = false) {
@@ -180,8 +183,8 @@ export function mount(stage) {
   }
   /** @param {number} delta */
   function measure(delta) {
-    if (surface === backup || !delta || delta > 250) return;
-    elapsed += delta;
+    if (surface === backup || !delta || last < cooldown) return;
+    elapsed += Math.min(250, delta);
     samples++;
     if (elapsed < 1100) return;
     const average = elapsed / samples;
@@ -190,6 +193,7 @@ export function mount(stage) {
     samples = elapsed = 0;
     if (slow >= 2 && state.level > 0) {
       state.level--;
+      cooldown = last + 3000;
       resize();
       slow = 0;
     } else if (slow >= 3 && state.level === 0 && average > 42) {
@@ -197,6 +201,7 @@ export function mount(stage) {
       slow = 0;
     } else if (fast >= 7 && state.level < ceiling) {
       state.level++;
+      cooldown = last + 5000;
       resize();
       fast = 0;
     }
@@ -262,7 +267,7 @@ export function mount(stage) {
       el.addEventListener(
         key,
         () => {
-          if (!paused && !reduced.matches) select(i);
+          if (!mobile && !paused && !reduced.matches) select(i);
         },
         opts,
       );
@@ -283,8 +288,8 @@ export function mount(stage) {
         angle += (e.clientX - drag) * 0.009;
         drag = e.clientX;
       }
-      ax = (e.offsetX / stage.clientWidth) * 2 - 1;
-      ay = 1 - (e.offsetY / stage.clientHeight) * 2;
+      ax = (e.offsetX / width) * 2 - 1;
+      ay = 1 - (e.offsetY / width) * 2;
     },
     opts,
   );

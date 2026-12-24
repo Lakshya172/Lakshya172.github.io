@@ -82,7 +82,7 @@ export function particles(gl) {
   try {
     shader(
       gl.VERTEX_SHADER,
-      vertex.replace("varNoise", "if(style.w>0.){" + noise + "}"),
+      vertex.replace("varNoise", "if(style.w>1.){" + noise + "}"),
     );
     shader(gl.FRAGMENT_SHADER, fragment);
     gl.linkProgram(program);
@@ -92,6 +92,9 @@ export function particles(gl) {
     gl.deleteProgram(program);
     throw error;
   }
+  const radius = [2.9, 2.35, 1.95, 1.72],
+    opacity = [1.35, 1.18, 1.07, 1],
+    counts = [8000, 18000, 36000, 58000];
   gl.useProgram(program);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -116,12 +119,12 @@ export function particles(gl) {
       gl.uniform2f(pointer, px, py);
       gl.uniform4f(
         style,
-        (size / 540) * [2.8, 2.08, 1.72][level],
-        [1.35, 1.12, 1][level],
+        (size / 540) * radius[level],
+        opacity[level],
         day,
         level,
       );
-      gl.drawArrays(gl.POINTS, 0, [9200, 26000, 58000][level]);
+      gl.drawArrays(gl.POINTS, 0, counts[level]);
     },
   };
 }
