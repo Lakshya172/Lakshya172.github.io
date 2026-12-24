@@ -130,7 +130,7 @@ try {
   const canvas = p.locator("canvas");
   await canvas.waitFor({ timeout: 5000 });
   await p.getByRole("button", { name: "Next form" }).click();
-  assert.match(await p.locator("output").innerText(), /Trefoil/i);
+  assert.match(await p.locator("output").innerText(), /Orbit/i);
   const perf = await p.evaluate(async () => {
     const gl = document.querySelector("canvas").getContext("webgl2");
     let draws = 0;
@@ -167,7 +167,7 @@ try {
   assert.equal(perf.idleDraws, 0);
   assert(perf.draws > 0);
   await p.click(".pause");
-  for (const form of ["Orbit", "Interlock", "Helix", "Aurelia"]) {
+  for (const form of ["Interlock", "Helix", "Trefoil"]) {
     await p.getByRole("button", { name: "Next form" }).click();
     await p.waitForTimeout(1150);
     assert((await p.locator("output").textContent()).includes(form));

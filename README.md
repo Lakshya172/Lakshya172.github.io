@@ -34,13 +34,7 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 - assets/preview.jpg is only for social metadata. No image or video supplies the visible sculpture.
 - The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, form changes, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
 
-## Aurelia light sphere
-
-The default form uses two continuous ribbon curves, a translucent spherical edge and layered blue and amber light. assets/js/orb.js interpolates 15 sets of control points over the five-second cycle with cubic interpolation in space and time. Only control points are stored. The clip is not bundled. The sphere uses one full-screen triangle and a fragment shader, with the particle pass active during transitions to other forms. High quality schedules up to 120 Hz, subject to display refresh and available rendering time. The canvas fallback draws simplified gradients and curves.
-
-Chrome samples of the sphere measured 59.9 worker frame submissions per second on high and 60.0 on low with fourfold CPU throttling and two reported cores. Both stopped submitting offscreen. These are short lab runs, not measurements of displayed frames.
-
-## Previous particle revision measurements
+## Graphics revision measurements
 
 Local mobile Lighthouse 13.9.1, default simulated throttling, headless Chrome on Windows, both revisions via Python HTTP server on loopback. One comparison run per build. Use the root URL with fresh browser profiles. These are lab measurements and individual runs vary.
 
