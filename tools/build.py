@@ -50,7 +50,7 @@ def render(page, desc, content):
 <div class="links">{link(email,"mailto:"+email)}{link("GitHub",github)}{link("LinkedIn",linkedin)}{link("Resume PDF",pdf)}</div>
 <div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
 </div></footer></body></html>"""
-    (root/(page+".html")).write_text(html+"\n", encoding="utf8")
+    (root/(page+".html")).write_text(html+"\n", encoding="utf8", newline="\n")
 
 
 def heading(label,title,summary):
