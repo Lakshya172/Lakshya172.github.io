@@ -115,7 +115,6 @@ nav a[aria-current] {
 header {
   position: sticky;
   top: 0;
-  background: var(--bg);
   z-index: 4;
 }
 .bar,
@@ -132,7 +131,6 @@ figcaption:not([hidden]) {
 }
 .bar {
   height: 86px;
-  border-bottom: 1px solid var(--line);
   justify-content: space-between;
   font-size: 14px;
   font-weight: 650;
@@ -1110,9 +1108,6 @@ body {
   height: 0;
   transform: translateX(4px);
 }
-header {
-  background: color-mix(in srgb, var(--bg) 93%, transparent);
-}
 .bar {
   border: none;
 }
@@ -1448,24 +1443,6 @@ footer {
   }
 }
 
-header {
-  background: var(--bg);
-  transform: translateZ(0);
-}
-header.away:not(:has(:focus-visible)) {
-  transform: translate3d(0, -101%, 0);
-}
-@media (prefers-reduced-motion: no-preference) {
-  header {
-    transition:
-      transform 200ms var(--ease),
-      background-color var(--theme),
-      color var(--enter);
-  }
-  header:has(:focus-visible) {
-    transition: none;
-  }
-}
 a,
 button,
 summary,
@@ -1528,3 +1505,41 @@ summary,
     contain: layout paint;
   }
 }
+
+/* The same fixed material shows through navigation and content. */
+header{pointer-events:none}
+.bar{position:relative}
+.bar :is(a,button,nav){pointer-events:auto}
+.brand span,.tools>.theme,.tools>.still,.bar nav,.bar .small,.brand img,#menu{
+ transition:opacity 210ms var(--ease),transform 290ms var(--ease),visibility 210ms;
+}
+.compact :is(.brand span,.theme,.still){opacity:0;visibility:hidden;transform:translateY(-7px);pointer-events:none}
+.compact .brand img{transform:scale(.82);transform-origin:left}
+/* Feather only the two compact control areas when text scrolls behind them. */
+header{overflow-x:clip;overflow-y:visible}
+.bar:before,.bar:after{content:"";position:absolute;top:50%;width:150px;height:96px;transform:translateY(-50%);opacity:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse closest-side,var(--bg) 14%,transparent);transition:opacity 240ms var(--ease)}
+.bar:before{left:-55px}
+.bar:after{right:-78px;width:330px}
+.compact .bar:before,.compact .bar:after{opacity:.95}
+.compact #menu{color:var(--ink)}
+
+.compact .small{border-color:transparent}
+.compact .small,#menu{font-weight:700}
+.compact .brand{pointer-events:none}
+.compact .brand img{pointer-events:auto}
+.compact .brand:focus-visible{pointer-events:auto}
+@media(min-width:741px){
+ .bar #menu{position:absolute;right:0;min-height:44px;width:56px}
+ .bar #menu[hidden]{display:block;visibility:hidden;opacity:0;transform:translateY(-7px);pointer-events:none}
+ .compact .small{transform:translateX(-53px)}
+ .compact .bar nav{visibility:hidden;opacity:0;transform:translateY(-8px);pointer-events:none}
+ .compact .bar nav a{pointer-events:none}
+}
+header.compact:has(#menu[aria-expanded=true]) .bar nav{
+ display:flex;position:absolute;right:0;left:auto;top:90%;width:min(100%,300px);
+ flex-direction:column;align-items:stretch;gap:0;padding:14px 24px;background:var(--surface);
+ visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:none;
+}
+header.compact:has(#menu[aria-expanded=true]) nav a{pointer-events:auto;padding:10px}
+@media(max-width:740px){header:not(.compact) .bar nav{width:100%;left:0}.compact .small{transform:translateX(5px)}}
+

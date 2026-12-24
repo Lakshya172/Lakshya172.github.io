@@ -35,14 +35,26 @@ if (menu instanceof HTMLButtonElement && nav) {
       menu.setAttribute("aria-expanded", "false");
   };
   const query = matchMedia("(max-width:740px)");
-  function resizeMenu() {
-    if (menu instanceof HTMLButtonElement) {
-      menu.hidden = !query.matches;
-      close();
+  const header=document.querySelector("header");
+  let compact=false;
+  // Hysteresis keeps bounce at the top from toggling the menu repeatedly.
+  function syncHeader(force=false){
+    const next=scrollY>(compact?16:60);
+    if(next===compact && !force)return;
+    compact=next;
+    const collapsed=compact||query.matches;
+    if(!collapsed)close();
+    header?.classList.toggle("compact",compact);
+    if(menu instanceof HTMLButtonElement){
+      menu.hidden=!collapsed;
+      if(compact && nav?.contains(document.activeElement) && menu.getAttribute("aria-expanded")!=="true")
+        menu.focus({preventScroll:true});
     }
   }
-  resizeMenu();
-  query.addEventListener("change", resizeMenu);
+  query.addEventListener("change",()=>syncHeader(true));
+  window.addEventListener("scroll",()=>syncHeader(),{passive:true});
+  window.addEventListener("pageshow",()=>syncHeader(true));
+  if(query.matches)menu.hidden=false;
   menu.onclick = (event) => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
@@ -56,7 +68,7 @@ if (menu instanceof HTMLButtonElement && nav) {
     }
   });
   document.addEventListener("click", (e) => {
-    if (query.matches && e.target !== menu) close();
+    if (e.target !== menu) close();
   });
   nav.addEventListener("focusout", (e) => {
     if (
@@ -69,35 +81,6 @@ if (menu instanceof HTMLButtonElement && nav) {
   });
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-// Keep the header's layout slot stable. Ignore small direction changes from touch jitter.
-const header = document.querySelector("header");
-if (header) {
-  let pivot = 0;
-  const reveal = () => {
-    header.classList.remove("away");
-    pivot = Math.max(0, scrollY);
-  };
-  window.addEventListener(
-    "scroll",
-    () => {
-      const top = Math.max(0, scrollY);
-      if (top <= 88 || top < pivot - 9) reveal();
-      else if (top > pivot + 12) {
-        pivot = top;
-        if (
-          menu?.getAttribute("aria-expanded") !== "true" &&
-          !header.matches(":has(:focus-visible)")
-        )
-          header.classList.add("away");
-      }
-    },
-    { passive: true },
-  );
-  header.addEventListener("focusin", reveal);
-  window.addEventListener("pageshow", (e) => {
-    if (e.persisted) reveal();
-  });
-}
 const stage = document.querySelector(".stage");
 if (stage instanceof HTMLElement) {
   let release = () => {},
