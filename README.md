@@ -34,6 +34,27 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 - assets/preview.jpg is only for social metadata. No image or video supplies the visible sculpture.
 - The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, form changes, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
 
+## V4 surface and engineering diagrams
+
+The only external visual study was Eloqwnt. Browser inspection showed image-based drift with fine overlay grain. The portfolio uses original height-field shading, generated independently. Desktop uses two WebP light maps, a grain plane and a reading shadow. Both themes have distinct base maps. Below 741 pixels a single precomposed relief follows native scrolling, leaving continuous motion to the hero. This avoids repeated full-screen blending on phones. The header pause control stops background motion and section entrances. The sculpture has separate playback controls. Reduced motion covers both.
+
+The retained WebGL worker draws the sculpture. Pointer and scroll inputs share one pending material update, independent of the visible-only sculpture loop. IntersectionObserver triggers one perspective entrance per section. The page never intercepts wheel or touch scroll. tools/systems.py generates responsive inline SVG diagrams with native radio groups. Arrow keys select cases. Explanatory text describes the selected state without requiring the visual.
+
+### V3 versus V4
+
+Two fresh mobile Lighthouse runs per revision on headless Chrome, Windows, same local Python server and simulated throttling. V3 was exported from feature/portfolio-v3 at 649f7d9. These are lab samples. The new page transfers more data and total blocking time increased despite similar load times.
+
+| Measure | V3 | V4 |
+| --- | --- | --- |
+| Performance | 100 / 100 | 99 / 100 |
+| Accessibility, best practices, SEO | 100 throughout | 100 throughout |
+| Largest contentful paint | 973 / 906 ms | 986 / 993 ms |
+| Cumulative layout shift | 0 / 0 | 0 / 0 |
+| Total blocking time | 0 / 36 ms | 121 / 60 ms |
+| Transfer | 89,462 B | 145,892 B |
+
+Early versions scored 75 and 73. Removing the animated material for an isolation test restored 100. Replacing the mobile compositing stack with a single shaded field and displaying the hero heading immediately provided the final results. A separate WebGL2 timer query around drawArrays in direct-render Chrome measured a median of 0.352 ms over 235 samples. This excludes composition, worker communication and display latency. The browser was launched with software fallback allowed. These numbers cannot predict physical phone performance.
+
 ## V3 lab comparison
 
 Chrome on Windows, Python loopback server, one simulated mobile Lighthouse 13.9.1 run per revision. All four scores stayed at 100. CLS and total blocking time stayed at zero. No new runtime packages. Lighthouse still flagged unminified CSS and local caching.
