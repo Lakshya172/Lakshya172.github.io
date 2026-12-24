@@ -1508,6 +1508,8 @@ summary,
 
 /* The same fixed material shows through navigation and content. */
 header {
+  /* Move the sticky controls independently of the scrolling document. */
+  transform: translateZ(0);
   pointer-events: none;
 }
 .bar {
@@ -1685,5 +1687,20 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pause, .still { display: none; }
+  .pause,
+  .still {
+    display: none;
+  }
+}
+
+/* Touch has no hover state. Avoid interpolating inactive controls on theme changes. */
+@media (pointer: coarse) {
+  .lab *,
+  .feature a,
+  .feature a span,
+  footer a,
+  .bar nav a,
+  .overview a {
+    transition: none;
+  }
 }
