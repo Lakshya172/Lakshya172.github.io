@@ -9,7 +9,7 @@ if(menu instanceof HTMLButtonElement && nav){
  menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'))
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){close();menu.focus()}})
  document.addEventListener('click',e=>{if(e.target!==menu) close()})
- nav.addEventListener('focusout',e=>{if(e.relatedTarget instanceof Node && !nav.contains(e.relatedTarget)&&e.relatedTarget!==menu)close()})
+ nav.addEventListener('focusout',e=>{if(e instanceof FocusEvent && e.relatedTarget instanceof Node && !nav.contains(e.relatedTarget)&&e.relatedTarget!==menu)close()})
 }
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const stage=document.querySelector('.stage')
@@ -40,3 +40,4 @@ if(matchMedia('(pointer:fine)').matches){
   el.onpointerleave=()=>el.style.translate=''
  }
 }
+
