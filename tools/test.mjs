@@ -141,6 +141,28 @@ try {
     assert(existsSync(file), file);
     if (hash) assert(ids[file].includes(hash), href);
   }
+  // An opaque bar must clear the content on descent, including on touch screens.
+  for (const width of [390, 1366]) {
+    await p.setViewportSize({ width, height: 768 });
+    await p.goto(base);
+    const scroll = async (top) =>
+      p.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
+    await scroll(600);
+    await p.waitForFunction(
+      () =>
+        document.querySelector("header").getBoundingClientRect().bottom <= 0,
+    );
+    await scroll(500);
+    await p.waitForFunction(
+      () => document.querySelector("header").getBoundingClientRect().top === 0,
+    );
+    await scroll(900);
+    await p.waitForSelector("header.away");
+    await p.locator(".brand").focus();
+    await p.waitForFunction(
+      () => document.querySelector("header").getBoundingClientRect().top === 0,
+    );
+  }
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {
     window.Worker = undefined;
@@ -202,6 +224,7 @@ try {
   await shot("selected");
   await p.click('a[href="work.html#eligicore"]');
   assert(p.url().endsWith("#eligicore"));
+  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await p.click(".theme");
   await p.goto(base + "about.html");
   assert.equal(await p.locator(".theme").getAttribute("aria-pressed"), "true");

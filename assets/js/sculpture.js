@@ -206,6 +206,18 @@ export function mount(stage) {
       fast = 0;
     }
   }
+  // Reserve mobile frame time for input without slowing the simulation clock.
+  let interactingUntil = 0;
+  if (mobile) {
+    const prioritizeInput = () => {
+      interactingUntil = performance.now() + 200;
+    };
+    for (const event of ["pointerdown", "scroll"])
+      window.addEventListener(event, prioritizeInput, {
+        ...opts,
+        passive: true,
+      });
+  }
   /** @param {number} now */
   function draw(now) {
     frame = 0;
@@ -214,11 +226,12 @@ export function mount(stage) {
     const delta = last ? now - last : 0;
     if (!still) frame = requestAnimationFrame(draw);
     if (worker && !surface.isConnected) return;
-    const interval = 1000 / (surface === backup ? 30 : 60);
+    const interacting = now < interactingUntil;
+    const interval = 1000 / (interacting || surface === backup ? 30 : 60);
     if (surface === canvas && busy) return;
     if (!dirty && now < due - 1) return;
     due = due && now - due < interval ? due + interval : now + interval;
-    if (!still && !dirty) measure(delta);
+    if (!still && !dirty && last >= interactingUntil) measure(delta);
     last = now;
     dirty = false;
     const dt = Math.min(delta, 55) * 0.001;

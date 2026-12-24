@@ -1447,3 +1447,84 @@ footer {
     background-image: url(../matte/mist.webp);
   }
 }
+
+header {
+  background: var(--bg);
+  transform: translateZ(0);
+}
+header.away:not(:has(:focus-visible)) {
+  transform: translate3d(0, -101%, 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  header {
+    transition:
+      transform 200ms var(--ease),
+      background-color var(--theme),
+      color var(--enter);
+  }
+  header:has(:focus-visible) {
+    transition: none;
+  }
+}
+a,
+button,
+summary,
+.lab label {
+  touch-action: manipulation;
+}
+@keyframes depth-mobile {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  30% {
+    transform: translate3d(0, -5%, 0);
+  }
+  60% {
+    transform: translate3d(0, 0, 0);
+  }
+  90% {
+    transform: translate3d(0, 5%, 0);
+  }
+  100% {
+    transform: translate3d(0, 4%, 0);
+  }
+}
+@media (max-width: 740px) and (pointer: coarse) {
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not(.quiet) .material > div {
+        animation: depth-mobile ease-in-out both;
+        animation-timeline: scroll(root);
+        transition: none;
+      }
+    }
+  }
+  /* Avoid cascading interpolated color through every offscreen descendant. */
+  body {
+    transition-property: background-color;
+  }
+  .hero h1,
+  .hero h2 {
+    transition: color var(--enter);
+  }
+  .stage {
+    contain: strict;
+  }
+  .material {
+    will-change: transform;
+  }
+  .material > div {
+    will-change: transform;
+  }
+  .stage canvas {
+    transform: translateZ(0);
+  }
+  .feature,
+  .case,
+  .block {
+    contain: layout style;
+  }
+  .bar nav {
+    contain: layout paint;
+  }
+}

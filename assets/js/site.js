@@ -43,10 +43,11 @@ if (menu instanceof HTMLButtonElement && nav) {
   }
   resizeMenu();
   query.addEventListener("change", resizeMenu);
-  menu.onclick = () => {
+  menu.onclick = (event) => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
-    if (open) nav.querySelector("a")?.focus({ preventScroll: true });
+    if (open && event.detail === 0)
+      nav.querySelector("a")?.focus({ preventScroll: true });
   };
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
@@ -68,6 +69,35 @@ if (menu instanceof HTMLButtonElement && nav) {
   });
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+// Keep the header's layout slot stable. Ignore small direction changes from touch jitter.
+const header = document.querySelector("header");
+if (header) {
+  let pivot = 0;
+  const reveal = () => {
+    header.classList.remove("away");
+    pivot = Math.max(0, scrollY);
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      const top = Math.max(0, scrollY);
+      if (top <= 88 || top < pivot - 9) reveal();
+      else if (top > pivot + 12) {
+        pivot = top;
+        if (
+          menu?.getAttribute("aria-expanded") !== "true" &&
+          !header.matches(":has(:focus-visible)")
+        )
+          header.classList.add("away");
+      }
+    },
+    { passive: true },
+  );
+  header.addEventListener("focusin", reveal);
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) reveal();
+  });
+}
 const stage = document.querySelector(".stage");
 if (stage instanceof HTMLElement) {
   let release = () => {},
@@ -158,7 +188,15 @@ if (
       pending = 0;
     });
   };
-  window.addEventListener("scroll", move, { passive: true });
+  const nativeDepth = matchMedia("(max-width: 740px) and (pointer:coarse)");
+  const bindDepth = () => {
+    window.removeEventListener("scroll", move);
+    if (nativeDepth.matches && CSS.supports("animation-timeline: scroll()")) {
+      surfaceLayer.style.removeProperty("translate");
+    } else window.addEventListener("scroll", move, { passive: true });
+  };
+  nativeDepth.addEventListener("change", bindDepth);
+  bindDepth();
   window.addEventListener(
     "pointermove",
     (event) => {
