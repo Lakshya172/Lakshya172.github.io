@@ -46,7 +46,9 @@ export function mount(
     typeof canvas.transferControlToOffscreen === "function"
   ) {
     try {
-      worker = new Worker(new URL("./core-worker.js", import.meta.url), {
+      const workerURL = new URL("./core-worker.js", import.meta.url);
+      workerURL.search = new URL(import.meta.url).search;
+      worker = new Worker(workerURL, {
         type: "module",
       });
     } catch {

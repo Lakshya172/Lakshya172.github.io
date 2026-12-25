@@ -1,4 +1,5 @@
 """Render the GitHub Pages root with Python 3.10+ and no third-party packages."""
+from hashlib import sha256
 from html import escape
 from pathlib import Path
 from projects import cases
@@ -19,6 +20,15 @@ def link(label, url):
     return f'<a class="textlink" href="{escape(url)}">{label} {arrow}</a>'
 
 
+def home_revision(content):
+    # The controller and the generated controls must agree even across cached
+    # deployments. Normalize line endings so Windows and CI produce the same URL.
+    digest = sha256(content.encode("utf8"))
+    for path in [root / "assets/css/site.css", *sorted((root / "assets/js").glob("*.js"))]:
+        digest.update(path.read_text(encoding="utf8").encode("utf8"))
+    return "?v=" + digest.hexdigest()[:12]
+
+
 def render(page, desc, content, article_title=None):
     nav = ""
     for slug,label in pages.items():
@@ -28,9 +38,10 @@ def render(page, desc, content, article_title=None):
              else (article_title or pages[page])+" — Lakshya Agarwal").replace("&","&amp;")
     url = base + ("" if page=="index" else page+".html")
     desc = escape(desc)
+    revision = home_revision(content) if page == "index" else ""
     html = f"""<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css{revision}" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}">
 <link rel="canonical" href="{url}"><meta name="theme-color" content="#040915">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
@@ -39,7 +50,7 @@ def render(page, desc, content, article_title=None):
 <noscript><style>header{{position:static}}.stage,.hero figure,.theme[hidden]{{display:none}}.bar nav{{display:flex!important}}.hero{{grid-template-columns:1fr}}</style></noscript>
 <script>try{{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}}catch{{}}</script>
 <link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+<link rel="stylesheet" href="assets/css/site.css{revision}"><script type="module" src="assets/js/site.js{revision}"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="material" aria-hidden="true"><div><i></i><b></b></div></div>

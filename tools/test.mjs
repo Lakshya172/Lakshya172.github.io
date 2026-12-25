@@ -219,6 +219,46 @@ try {
       );
     }
   }
+  // A returning visitor can have the old particle scripts in a fresh cache.
+  // Simulate stale, unversioned URLs while allowing the new build through.
+  const revisit = await browser.newPage({
+    viewport: { width: 1580, height: 855 },
+  });
+  await revisit.addInitScript(() =>
+    localStorage.setItem("portfolio-theme", "light"),
+  );
+  await revisit.route(
+    /\/assets\/(?:js\/(?:site|sculpture|core-worker)\.js|css\/site\.css)$/,
+    (route) =>
+      route.fulfill({ contentType: "text/plain", body: "stale asset" }),
+  );
+  await revisit.goto(base + "index.html");
+  for (let visit = 0; visit < 2; visit++) {
+    if (visit) await revisit.reload();
+    await revisit
+      .locator(".stage[data-quality] canvas")
+      .waitFor({ timeout: 5000 });
+    const version = await revisit.evaluate(
+      () => new URL(document.querySelector("script[type=module]").src).search,
+    );
+    assert.match(version, /^\?v=[a-f0-9]+$/);
+    assert.equal(
+      await revisit.locator("link[rel=stylesheet]").getAttribute("href"),
+      "assets/css/site.css" + version,
+    );
+    assert.equal(
+      await revisit.locator("html").getAttribute("data-theme"),
+      "light",
+    );
+    assert.notEqual(
+      await revisit.locator(".stage").getAttribute("data-quality"),
+      "fallback",
+    );
+    await revisit.locator(".explore").click();
+    await revisit.locator("figure[data-ready]").waitFor({ timeout: 4000 });
+  }
+  await revisit.close();
+  console.log("Cached hero regression passed");
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {
     window.Worker = undefined;
