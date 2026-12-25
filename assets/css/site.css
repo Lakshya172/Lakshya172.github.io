@@ -509,17 +509,15 @@ strong {
   header .bar nav {
     display: none;
   }
-  header:has(#menu:not([hidden])) .bar nav {
+  /* The closed mobile menu has no transition. Leave it out of layout. */
+  header:has(#menu[aria-expanded="true"]) .bar nav {
     display: flex;
-    visibility: hidden;
     transition: none;
     position: absolute;
     top: 100%;
     left: 0;
     padding: 24px 5.5%;
     background: var(--surface);
-  }
-  header:has(#menu[aria-expanded="true"]) .bar nav {
     visibility: visible;
   }
   .hero {
@@ -1724,6 +1722,14 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   .feature {
     --reserve: 540px;
   }
+  /* Defer the diagram and copy separately so a phone does not shape all
+     four illustrations on the first layout or unlock them in one scroll. */
+  @media (max-width: 880px) {
+    html:not(:has(:target)) .feature > :is(div, .lab) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 440px;
+    }
+  }
   .case {
     --reserve: 1690px;
   }
@@ -1921,10 +1927,15 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
 }
+.quantum canvas,
+.theme svg {
+  pointer-events: none;
+}
 .quantum .stage:active {
   cursor: grabbing;
 }
 .quantum figcaption {
+  contain: layout;
   container-type: inline-size;
   inset: 0;
   align-items: flex-end;
@@ -2044,7 +2055,8 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   .quantum[data-ready] .explanation {
     animation: arrive 0.28s var(--ease) backwards;
   }
+  /* These absolute overlays only enter after the rings separate. */
   .quantum:not([data-ready]) :is(.layers, .explanation) {
-    visibility: hidden;
+    display: none;
   }
 }

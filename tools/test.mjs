@@ -6,6 +6,33 @@ import { chromium } from "playwright-core";
 import AxeBuilder from "@axe-core/playwright";
 import { once } from "node:events";
 import { createServer } from "node:net";
+import { build } from "../assets/js/gimbal.js";
+// Face culling must never discard the visible side of a bevel or engraving.
+for (const steps of [40, 64, 96, 128]) {
+  const { vertices, indices, groups } = build(steps);
+  for (const { solid, first, count } of groups) {
+    if (!solid) continue;
+    for (let i = first; i < first + count; i += 3) {
+      const a = indices[i] * 7;
+      const edge = (index) =>
+        [0, 1, 2].map(
+          (axis) => vertices[indices[index] * 7 + axis] - vertices[a + axis],
+        );
+      const [x, y, z] = edge(i + 1);
+      const [u, v, w] = edge(i + 2);
+      const facing =
+        (y * w - z * v) * vertices[a + 3] +
+        (z * u - x * w) * vertices[a + 4] +
+        (x * v - y * u) * vertices[a + 5];
+      // The revolution axis can produce zero-area triangles.
+      assert(
+        facing >= 0,
+        "Inward triangle " + i / 3 + " at " + steps + " segments",
+      );
+    }
+  }
+}
+
 const probe = createServer().listen(0, "127.0.0.1");
 await once(probe, "listening");
 const port = probe.address().port;
@@ -316,6 +343,48 @@ try {
   );
   await cold.close();
   console.log("Startup frame, rapid reversal and inspection suspension passed");
+  // A swipe through the model must leave the page in control of scrolling.
+  const phone = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await phone.goto(base);
+  const model = phone.locator(".stage[data-drawn]");
+  await model.waitFor();
+  await model.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const bounds = await model.boundingBox();
+  assert(bounds);
+  const cdp = await phone.context().newCDPSession(phone);
+  const initial = await phone.evaluate(() => scrollY);
+  for (let i = 0; i < 10; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: i === 0 ? "touchStart" : "touchMove",
+      touchPoints: [
+        {
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height * 0.7 - i * 10,
+        },
+      ],
+    });
+    await phone.waitForTimeout(24);
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await phone.waitForFunction((y) => scrollY > y + 30, initial, {
+    timeout: 3000,
+  });
+  assert(await phone.locator("#workflow").isHidden());
+  await model.tap();
+  await phone.locator("figure[data-ready]").waitFor({ timeout: 3500 });
+  await model.tap();
+  assert(await phone.locator("#workflow").isHidden());
+  await phone.close();
+  console.log("Native touch scrolling and model activation passed");
   // A returning visitor can have the old particle scripts in a fresh cache.
   // Simulate stale, unversioned URLs while allowing the new build through.
   const revisit = await browser.newPage({
@@ -372,6 +441,13 @@ try {
   await p.keyboard.press("Space");
   assert.equal(await toggle.getAttribute("aria-expanded"), "false");
   await p.waitForTimeout(450);
+  const box = await p.locator(".stage").boundingBox();
+  assert(box);
+  await p.mouse.move(box.x + 80, box.y + 100);
+  await p.mouse.down();
+  await p.mouse.move(box.x + 145, box.y + 100, { steps: 6 });
+  await p.mouse.up();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
   await p.locator(".stage").click();
   await ready.waitFor();
   assert.equal(await p.locator(".layers button").count(), 5);

@@ -10,8 +10,8 @@ function pose(m, s) {
   const { time: t, open: o, spin } = s;
   // Settle the bearings before extending the rails. Both curves are
   // functions of the same coordinate, including on a mid-travel reversal.
-  const aligned = o * (1.8 - 0.8 * o);
-  const lift = o * (0.36 + 0.64 * o);
+  const aligned = 1 - (1 - o) * (1 - o) * (1 - o);
+  const lift = o * o * (1.35 - 0.35 * o);
   const closed = 1 - aligned,
     scale = 0.91 - 0.414 * o;
   const yaw = s.x + spin * closed,
@@ -130,7 +130,7 @@ void main(){
  vec3 v=(base*vec4(local,1.)).xyz;
  vec3 n=normalize(mat3(base)*turn*normal);
  // Broad diffuse key, cool grazing light and depth-dependent occlusion.
- float key=max(dot(n,vec3(-.51,.73,.45)),0.);
+ float key=max(dot(n,vec3(-.48,.71,.51)),0.);
  float edge=1.-min(1.,abs(n.z));
  float hemi=.5+.5*n.y;
  float front=clamp(.5+.57*v.z,0.,1.);
@@ -139,10 +139,10 @@ void main(){
  float activeLight=id<5?light[id]:(id==5||id>=19)?light[3]:id<10?.31:id<14?1.35:light[id-14];
  float pulse=id==3 && point.y>.11?.12*sin(4.*clock+point.x*34.+point.z*12.):0.;
  value=tint*(.22+.16*hemi+.63*key+.28*fill+.22*rim+pulse);
- value*=mix(.74,1.09,front)+.055*opened;
+ value*=mix(.69,1.11,front)+.065*opened;
  if(id<5 && id!=3) value*=.82+.18*smoothstep(.90,.945,length(point.xz));
- value*=1.+opened*(activeLight*.51-.115);
- if(id>=10 && id<14)value=1.40+point.y*2.4;
+ value*=1.+opened*(activeLight*.57-.135);
+ if(id>=10 && id<14)value=1.36+point.y*3.8;
  float w=1.-.088*v.z;
  gl_Position=vec4(v.xy+opened*vec2(-.425,.157)*w,-v.z*.6,w);
 }`;
@@ -200,6 +200,7 @@ export function core(gl) {
   const buffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
   const transforms = new Float32Array(21 * 16);
   let steps = 0;
+  let culling = false;
   /** @type {(ReturnType<typeof build>["groups"][number] & {vao:WebGLVertexArrayObject|null})[]} */
   let groups = [];
   function releaseGroups() {
@@ -259,8 +260,13 @@ export function core(gl) {
       gl.uniform1f(opened, s.open);
       gl.uniform1f(clock, s.time);
       gl.uniform1f(day, s.day);
-      for (const { first, count, copies, vao, openOnly } of groups) {
+      for (const { first, count, copies, vao, openOnly, solid } of groups) {
         if (!s.open && openOnly) continue;
+        if (solid !== culling) {
+          if (solid) gl.enable(gl.CULL_FACE);
+          else gl.disable(gl.CULL_FACE);
+          culling = solid;
+        }
         gl.bindVertexArray(vao);
         gl.drawElementsInstanced(
           gl.TRIANGLES,
@@ -319,6 +325,9 @@ export function illustration(canvas) {
           ctx.strokeStyle = "#5ca0f9";
           ctx.lineWidth = 0.04;
           ctx.strokeRect(-0.135, -0.135, 0.27, 0.27);
+          ctx.fillStyle = s.day ? "#153e82" : "#102955";
+          for (const x of [-0.105, 0.012])
+            for (const y of [-0.105, 0.012]) ctx.fillRect(x, y, 0.094, 0.094);
           ctx.setLineDash([0.05, 0.03]);
           ctx.beginPath();
           ctx.arc(0, 0, 0.32, 0, Math.PI * 2);

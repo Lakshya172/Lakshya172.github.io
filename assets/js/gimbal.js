@@ -14,15 +14,17 @@ export function build(steps) {
   const indices = [];
   /** @type {number[]} */
   const instances = [];
-  /** @type {{first:number,count:number,offset:number,copies:number,openOnly:boolean}[]} */
+  /** @type {{first:number,count:number,offset:number,copies:number,openOnly:boolean,solid:boolean}[]} */
   const groups = [];
   /** @param {Point} p @param {Point} normal @param {number} tint */
   function vertex(p, normal, tint) {
     vertices.push(...p, ...normal, tint);
   }
-  /** @param {number} i */
-  function quad(i) {
-    indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
+  // Wind all solid faces outwards so the GPU can discard occluded backs.
+  /** @param {number} i @param {boolean} [reverse] */
+  function quad(i, reverse = false) {
+    if (reverse) indices.push(i, i + 2, i + 1, i + 2, i + 3, i + 1);
+    else indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
   }
   /** @param {[number,number,number][]} profile @param {number} [n] @param {number} [x] @param {number} [z] */
   function turn(profile, n = steps, x = 0, z = 0) {
@@ -73,13 +75,13 @@ export function build(steps) {
       /** @type {Point} */
       const normal = [(V - v) / l, 0, (u - U) / l];
       const k = vertices.length / 7;
-      quad(k);
+      quad(k, true);
       for (const [p, q] of [edge[i], edge[j]])
         vertex([x + p, y - h / 2, z + q], normal, tint);
       for (const [p, q] of [edge[i], edge[j]])
         vertex([x + p, y + h / 2 - t, z + q], normal, tint);
       if (t) {
-        quad(vertices.length / 7);
+        quad(vertices.length / 7, true);
         for (const [p, q] of [edge[i], edge[j], top[i], top[j]])
           vertex(
             [
@@ -98,18 +100,21 @@ export function build(steps) {
       const k = vertices.length / 7;
       for (const [i, [p, q]] of (sign > 0 ? top : edge).entries()) {
         vertex([x + p, y + (sign * h) / 2, z + q], [0, sign, 0], tint);
-        if (i > 1) indices.push(k, k + i - 1, k + i);
+        if (i < 2) continue;
+        if (sign > 0) indices.push(k, k + i, k + i - 1);
+        else indices.push(k, k + i - 1, k + i);
       }
     }
   }
   let first = 0;
-  /** @param {Mount[]} mounts */
-  function finish(mounts) {
+  /** @param {Mount[]} mounts @param {boolean} [solid] */
+  function finish(mounts, solid = true) {
     groups.push({
       first,
       count: indices.length - first,
       offset: instances.length / 5,
       copies: mounts.length,
+      solid,
       openOnly: mounts[0][0] >= 6,
     });
     first = indices.length;
@@ -161,7 +166,8 @@ export function build(steps) {
   );
   block(0.873, 0, 0, 0.036, 0.064, 0.078, 0.73, 0.011);
   block(0.856, 0, 0, 0.014, 0.085, 0.103, 1.1, 0.009);
-  finish(repeat(rings, 4));
+  // The open screw seats and engraved sheets must remain visible from both sides.
+  finish(repeat(rings, 4), false);
   // Recessed dial lines need only a top and side quad, never a closed box.
   // Scribed segment boundaries continue over the outside edge.
   /** @param {number} start @param {number} end @param {number} width @param {number} height */
@@ -169,15 +175,15 @@ export function build(steps) {
     quad(vertices.length / 7);
     for (const x of [start, end])
       for (const z of [-width, width]) vertex([x, 0.0435, z], [0, 1, 0], 0.32);
-    quad(vertices.length / 7);
+    quad(vertices.length / 7, true);
     for (const y of [height, 0.031])
       for (const z of [-width, width]) vertex([1.0004, y, z], [1, 0, 0], 0.4);
   }
   etch(0.908, 0.99, 0.0045, -0.031);
-  finish(repeat(rings, 12, 0.5));
+  finish(repeat(rings, 12, 0.5), false);
   if (steps >= 64) {
     etch(0.916, 0.948, 0.0035, 0.007);
-    finish(repeat(rings, 72));
+    finish(repeat(rings, 72), false);
   }
   // Rotor and cog teeth. The processor stays on carrier 3 as the rotor turns.
   turn([
