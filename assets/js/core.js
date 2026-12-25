@@ -8,7 +8,11 @@ const tilt = [1.21, -0.86, 0.39, 0.62, -0.32],
 /** @param {Float32Array} m @param {Scene} s */
 function pose(m, s) {
   const { time: t, open: o, spin } = s;
-  const closed = 1 - o,
+  // Settle the bearings before extending the rails. Both curves are
+  // functions of the same coordinate, including on a mid-travel reversal.
+  const aligned = o * (1.8 - 0.8 * o);
+  const lift = o * (0.36 + 0.64 * o);
+  const closed = 1 - aligned,
     scale = 0.91 - 0.414 * o;
   const yaw = s.x + spin * closed,
     c = cos(yaw),
@@ -22,9 +26,9 @@ function pose(m, s) {
       k = i * 16;
     const x =
       (pitch[j] + 0.32 * sin(t * (0.27 + 0.046 * j) + j * 1.7) + s.y) * closed +
-      (alignment + (j === 3 ? 0.23 : 0)) * o;
+      (alignment + (j === 3 ? 0.23 : 0)) * aligned;
     const z = closed * (tilt[j] + 0.41 * sin(t * (0.245 + 0.02 * j) + j * 2.7));
-    const h = (2 - j) * 0.565 * o;
+    const h = (2 - j) * 0.565 * lift;
     const size = scale * radii[j];
     const u = cos(x),
       v = sin(x),
@@ -58,7 +62,7 @@ function pose(m, s) {
     m[k + 12] = h * depth * d * scale;
     m[k + 13] = h * rise * scale;
     m[k + 14] = h * depth * c * scale;
-    if (j !== 3) {
+    if (o && j !== 3) {
       const bus = (14 + j) * 16;
       m.set(m.subarray(k, k + 16), bus);
       // Fixed traces line up with the corners of the four vertical rails.
@@ -71,6 +75,7 @@ function pose(m, s) {
       m[bus + 10] = zz * r;
     }
   }
+  if (!o) return;
   // Counter-rotate the two pinions in the processor plane at the tooth ratio.
   const f = cos(-t * 0.52 * 3.2),
     g = sin(-t * 0.52 * 3.2);
@@ -91,7 +96,7 @@ function pose(m, s) {
       Z = 0.4 * sin(angle);
     for (let i = 0; i < 2; i++) {
       const k = (6 + 4 * i + j) * 16,
-        w = scale * o;
+        w = scale * lift;
       const h = i ? (2 - Math.min(4, s.phase)) * 0.565 : 0;
       m[k] = w;
       m[k + 4] = i ? 0 : 2.26 * w * depth * d;
@@ -124,14 +129,20 @@ void main(){
  local=turn*point+placement.xyz;
  vec3 v=(base*vec4(local,1.)).xyz;
  vec3 n=normalize(mat3(base)*turn*normal);
- float key=max(dot(n,vec3(-.42,.74,.53)),0.);
+ // Broad diffuse key, cool grazing light and depth-dependent occlusion.
+ float key=max(dot(n,vec3(-.51,.73,.45)),0.);
+ float edge=1.-min(1.,abs(n.z));
+ float hemi=.5+.5*n.y;
+ float front=clamp(.5+.57*v.z,0.,1.);
  float fill=max(dot(n,vec3(.78,.36,-.5)),0.);
- float rim=pow(1.-abs(n.z),3.);
+ float rim=edge*edge*edge;
  float activeLight=id<5?light[id]:(id==5||id>=19)?light[3]:id<10?.31:id<14?1.35:light[id-14];
  float pulse=id==3 && point.y>.11?.12*sin(4.*clock+point.x*34.+point.z*12.):0.;
- value=tint*(.29+.67*key+.32*fill+.14*rim+pulse);
+ value=tint*(.22+.16*hemi+.63*key+.28*fill+.22*rim+pulse);
+ value*=mix(.74,1.09,front)+.055*opened;
+ if(id<5 && id!=3) value*=.82+.18*smoothstep(.90,.945,length(point.xz));
  value*=1.+opened*(activeLight*.51-.115);
- if(id>=10 && id<14)value=1.6;
+ if(id>=10 && id<14)value=1.40+point.y*2.4;
  float w=1.-.088*v.z;
  gl_Position=vec4(v.xy+opened*vec2(-.425,.157)*w,-v.z*.6,w);
 }`;
@@ -143,14 +154,14 @@ uniform float day,detail;
 out vec4 pixel;
 void main(){
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
- float levels=value*(1.-day*.135)+grain*.063;
+ float levels=value*(1.-day*.135)+grain*.048;
  if(detail>0.){
   vec3 p=fract(local*76.)-.5;
   float dots=min(dot(p.xy,p.xy),min(dot(p.zy,p.zy),dot(p.xz,p.xz)));
   levels-=.074*(1.-smoothstep(.008,.038,dots));
  }
- vec3 blue=mix(vec3(.014,.058,.154),vec3(.162,.49,.988),clamp((levels-.15)*1.1,0.,1.));
- blue+=max(0.,levels-.91)*vec3(.67,.54,.25);
+ vec3 blue=mix(vec3(.018,.056,.139),vec3(.19,.49,.926),clamp((levels-.15)*1.1,0.,1.));
+ blue+=max(0.,levels-.88)*vec3(.75,.61,.34);
  pixel=vec4(blue,1.);
 }`;
 
@@ -188,17 +199,15 @@ export function core(gl) {
   const [model, light, opened, clock, day, detail] = locations;
   const buffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
   const transforms = new Float32Array(21 * 16);
-  const vao = gl.createVertexArray();
-  gl.bindVertexArray(vao);
-  for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
-  gl.vertexAttribDivisor(3, 1);
-  gl.vertexAttribDivisor(4, 1);
   let steps = 0;
-  /** @type {ReturnType<typeof build>["groups"]} */
+  /** @type {(ReturnType<typeof build>["groups"][number] & {vao:WebGLVertexArrayObject|null})[]} */
   let groups = [];
+  function releaseGroups() {
+    for (const group of groups) gl.deleteVertexArray(group.vao);
+  }
   return {
     dispose() {
-      gl.deleteVertexArray(vao);
+      releaseGroups();
       for (const b of buffers) gl.deleteBuffer(b);
       gl.deleteProgram(program);
     },
@@ -208,16 +217,39 @@ export function core(gl) {
       if (n !== steps) {
         steps = n;
         const mesh = build(n);
-        groups = mesh.groups;
+        releaseGroups();
+        gl.bindVertexArray(null);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[0]);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
         gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
-        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-        gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
-        gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[2]);
         gl.bufferData(gl.ARRAY_BUFFER, mesh.instances, gl.STATIC_DRAW);
+        // Cache the instanced offsets per batch, including after a tier change.
+        groups = mesh.groups.map((group) => {
+          const vao = gl.createVertexArray();
+          gl.bindVertexArray(vao);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[0]);
+          for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
+          gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+          gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+          gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffers[2]);
+          gl.vertexAttribDivisor(3, 1);
+          gl.vertexAttribDivisor(4, 1);
+          gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 20, group.offset * 20);
+          gl.vertexAttribPointer(
+            4,
+            4,
+            gl.FLOAT,
+            false,
+            20,
+            group.offset * 20 + 4,
+          );
+          return { ...group, vao };
+        });
+        gl.uniform1f(detail, Number(n >= 96));
       }
       gl.viewport(0, 0, s.size, s.size);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -227,10 +259,9 @@ export function core(gl) {
       gl.uniform1f(opened, s.open);
       gl.uniform1f(clock, s.time);
       gl.uniform1f(day, s.day);
-      gl.uniform1f(detail, Number(n >= 96));
-      for (const { first, count, offset, copies } of groups) {
-        gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 20, offset * 20);
-        gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 20, offset * 20 + 4);
+      for (const { first, count, copies, vao, openOnly } of groups) {
+        if (!s.open && openOnly) continue;
+        gl.bindVertexArray(vao);
         gl.drawElementsInstanced(
           gl.TRIANGLES,
           count,

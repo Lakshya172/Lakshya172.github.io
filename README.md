@@ -34,10 +34,14 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 - assets/js/gimbal.js produces indexed meshes and instance placements at initialization and quality changes. assets/js/core.js draws the gimbals, rotor, pinions, processor and signals with one WebGL 2 program. The Canvas 2D projection shares its pose and stage timing.
 - assets/js/core-worker.js renders in an OffscreenCanvas where available, with one frame in flight. Direct WebGL is the alternate path. Context loss switches to the 2D view until restoration. Offscreen and hidden pages stop submitting frames. Teardown releases the worker or the direct renderer and listeners.
 - Low, balanced, high and ultra use 40, 64, 96 and 128 radial segments. Pixel density is capped at 1.5 and resolution has a per-tier ceiling. Sustained slow frames lower quality before switching to the canvas projection. Recovery requires a longer fast interval.
-- assets/preview.jpg is only for social metadata. No image or video supplies the visible sculpture.
+- assets/preview.jpg is only for social metadata. assets/quantum.webp is a still of the assembled model that covers startup until the first rendered frame. All interaction and animation use live geometry or the Canvas 2D projection.
 - The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, stage selection, reversal, context restoration, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
 
-## Quantum Core verification
+## Production refinement
+
+See the [production audit](PRODUCTION-AUDIT.md) for the current before-and-after measurements, limitations and regression coverage. The following sections document earlier releases.
+
+## Initial Quantum Core verification
 
 Chrome on Windows, loopback HTTP, a 1.5 second warm-up and 5.2 second sampling windows. The baseline was the particle renderer on the merged Journal branch. The interactive window includes opening the assembly and closing it during the simulated request.
 

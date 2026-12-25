@@ -14,7 +14,7 @@ export function build(steps) {
   const indices = [];
   /** @type {number[]} */
   const instances = [];
-  /** @type {{first:number,count:number,offset:number,copies:number}[]} */
+  /** @type {{first:number,count:number,offset:number,copies:number,openOnly:boolean}[]} */
   const groups = [];
   /** @param {Point} p @param {Point} normal @param {number} tint */
   function vertex(p, normal, tint) {
@@ -110,6 +110,7 @@ export function build(steps) {
       count: indices.length - first,
       offset: instances.length / 5,
       copies: mounts.length,
+      openOnly: mounts[0][0] >= 6,
     });
     first = indices.length;
     for (const m of mounts) instances.push(...m);
@@ -128,14 +129,17 @@ export function build(steps) {
   turn([
     [0.91, -0.043, 1],
     [0.987, -0.043, 0.84],
+    [0.996, -0.039, 1.04],
     [1, -0.031, 1.2],
     [1, 0.031, 1],
-    [0.988, 0.043, 1.25],
+    [0.996, 0.039, 1.17],
+    [0.988, 0.043, 1.28],
     [0.969, 0.043, 1],
     [0.964, 0.041, 0.55],
     [0.959, 0.043, 0.8],
     [0.911, 0.043, 1],
-    [0.9, 0.032, 1.1],
+    [0.903, 0.039, 1.12],
+    [0.9, 0.032, 0.9],
     [0.9, -0.031, 0.64],
     [0.91, -0.043, 0.76],
   ]);
@@ -158,13 +162,21 @@ export function build(steps) {
   block(0.873, 0, 0, 0.036, 0.064, 0.078, 0.73, 0.011);
   block(0.856, 0, 0, 0.014, 0.085, 0.103, 1.1, 0.009);
   finish(repeat(rings, 4));
+  // Recessed dial lines need only a top and side quad, never a closed box.
   // Scribed segment boundaries continue over the outside edge.
-  block(0.95, 0.0432, 0, 0.099, 0.001, 0.009, 0.29);
-  block(1, 0.001, 0, 0.001, 0.064, 0.009, 0.38);
+  /** @param {number} start @param {number} end @param {number} width @param {number} height */
+  function etch(start, end, width, height) {
+    quad(vertices.length / 7);
+    for (const x of [start, end])
+      for (const z of [-width, width]) vertex([x, 0.0435, z], [0, 1, 0], 0.32);
+    quad(vertices.length / 7);
+    for (const y of [height, 0.031])
+      for (const z of [-width, width]) vertex([1.0004, y, z], [1, 0, 0], 0.4);
+  }
+  etch(0.908, 0.99, 0.0045, -0.031);
   finish(repeat(rings, 12, 0.5));
   if (steps >= 64) {
-    block(0.931, 0.0436, 0, 0.032, 0.001, 0.007, 0.35);
-    block(1, 0.019, 0, 0.001, 0.025, 0.006, 0.46);
+    etch(0.916, 0.948, 0.0035, 0.007);
     finish(repeat(rings, 72));
   }
   // Rotor and cog teeth. The processor stays on carrier 3 as the rotor turns.
@@ -188,27 +200,41 @@ export function build(steps) {
   finish(repeat([5], 32));
   block(0.394, 0.047, 0, 0.04, 0.006, 0.016, 1.24);
   finish(repeat([5], 48));
-  block(0, -0.025, 0, 0.57, 0.105, 0.57, 0.58, 0.062);
-  block(0, 0.042, 0, 0.45, 0.07, 0.45, 1.07, 0.04);
-  block(0, 0.085, 0, 0.365, 0.032, 0.365, 0.48, 0.022);
-  block(0, 0.105, 0, 0.32, 0.02, 0.32, 1.2, 0.013);
-  for (let i = -1; i <= 1; i++)
-    for (let j = -1; j <= 1; j++)
-      block(
-        0.098 * i,
-        0.116,
-        0.098 * j,
-        0.088,
-        0.005,
-        0.088,
-        (i + j) % 2 ? 1 : 0.92,
-      );
+  // Ceramic package, recessed interposer and four chiplets around a centre bus.
+  block(0, -0.025, 0, 0.54, 0.105, 0.54, 0.61, 0.078);
+  block(0, 0.042, 0, 0.45, 0.07, 0.45, 1.04, 0.04);
+  block(0, 0.081, 0, 0.386, 0.024, 0.386, 0.36, 0.02);
+  for (const x of [-0.083, 0.083])
+    for (const z of [-0.083, 0.083]) {
+      block(x, 0.101, z, 0.148, 0.018, 0.148, 1.15, 0.012);
+      block(x, 0.113, z, 0.12, 0.007, 0.12, 0.81, 0.006);
+      if (steps >= 64)
+        for (let lane = -2; lane <= 2; lane++)
+          block(x + lane * 0.021, 0.117, z, 0.009, 0.002, 0.097, 1.03);
+    }
+  block(0, 0.098, 0, 0.018, 0.009, 0.35, 1.27);
+  block(0, 0.098, 0, 0.35, 0.009, 0.018, 1.27);
+  turn(
+    [
+      [0.012, 0.077, 1],
+      [0.012, 0.082, 1.18],
+      [0, 0.082, 0.52],
+    ],
+    10,
+    -0.19,
+    -0.18,
+  );
   finish(repeat([3]));
   for (let k = -4; k <= 4; k++) {
     block(0.264, 0.042, k * 0.041, 0.077, 0.024, 0.019, 1.32);
     block(0.306, 0.019, k * 0.041, 0.02, 0.064, 0.019, 0.92);
     block(0.327, -0.014, k * 0.041, 0.051, 0.012, 0.018, 1.06);
   }
+  if (steps >= 64)
+    for (let k = -3; k <= 3; k++) {
+      block(0.207, 0.077, k * 0.044, 0.028, 0.002, 0.006, 1.32);
+      block(0.214, 0.079, k * 0.044, 0.009, 0.004, 0.012, 1.39);
+    }
   finish(repeat([3], 4));
   // Two ten-tooth pinions engage the 32-tooth rotor in the open view.
   turn(
@@ -230,7 +256,7 @@ export function build(steps) {
   // Fine traces connect the four buses to the nested rings.
   block(0, 0, 0, 0.014, 1, 0.014, 1.22);
   finish(repeat([6, 7, 8, 9]));
-  block(0, 0, 0, 0.046, 0.06, 0.046, 1.45, 0.007);
+  block(0, 0, 0, 0.04, 0.081, 0.04, 1.45, 0.009);
   finish(repeat([10, 11, 12, 13]));
   for (const id of rings) {
     const r = [0.61, 0.74, 0.87, 0, 1][id];
