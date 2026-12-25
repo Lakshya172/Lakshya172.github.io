@@ -1,21 +1,22 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css?v=df6096eaeedd" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What a Raft voter has to remember — Lakshya Agarwal</title><meta name="description" content="A server grants a vote, crashes and restarts. Which two pieces of state keep it from helping elect two leaders in the same term?">
-<link rel="canonical" href="https://lakshya172.github.io/raft-elections.html"><meta name="theme-color" content="#040915">
+<link rel="canonical" href="https://lakshya172.github.io/raft-elections.html"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "What a Raft voter has to remember", "author": {"@type": "Person", "@id": "https://lakshya172.github.io/#lakshya", "name": "Lakshya Agarwal", "url": "https://lakshya172.github.io/", "sameAs": ["https://github.com/Lakshya172", "https://www.linkedin.com/in/lakshyaagarwal17/"]}, "mainEntityOfPage": "https://lakshya172.github.io/raft-elections.html", "description": "A server grants a vote, crashes and restarts. Which two pieces of state keep it from helping elect two leaders in the same term?"}</script><meta name="theme-color" content="#040915">
 <meta property="og:title" content="What a Raft voter has to remember — Lakshya Agarwal"><meta property="og:description" content="A server grants a vote, crashes and restarts. Which two pieces of state keep it from helping elect two leaders in the same term?">
 <meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/raft-elections.html">
-<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg?v=df6096eaeedd"><meta name="twitter:card" content="summary_large_image">
 <noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
-<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
-<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light';if(localStorage.getItem('portfolio-motion')==='paused')document.documentElement.classList.add('quiet')}catch{}</script>
+<link rel="icon" href="assets/mark.svg?v=df6096eaeedd"><link rel="preload" href="assets/fonts/manrope.woff2?v=df6096eaeedd" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css?v=df6096eaeedd"><script type="module" src="assets/js/site.js?v=df6096eaeedd"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
 <header><div class="wrap bar">
-<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
-<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg?v=df6096eaeedd" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a>
+<div class="preferences"><button type="button" id="nav-theme" aria-pressed="false">Light theme</button><button type="button" id="nav-motion" aria-pressed="false">Pause background</button></div></nav>
 <div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
 <a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>

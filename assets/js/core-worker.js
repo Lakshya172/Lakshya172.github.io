@@ -1,10 +1,11 @@
-import { core } from "./core.js";
-/** @type {ReturnType<typeof core>|undefined} */
+/** @type {ReturnType<typeof import("./core.js").core>|undefined} */
 let renderer;
 /** @type {OffscreenCanvas} */
 let surface;
 /** @param {OffscreenCanvas} target */
-function initialize(target) {
+async function initialize(target) {
+  /** @type {typeof import("./core.js")} */
+  const { core } = await import("./core.js" + new URL(import.meta.url).search);
   const gl = target.getContext("webgl2", {
     alpha: true,
     depth: true,
@@ -35,7 +36,7 @@ function initialize(target) {
 self.onmessage = ({ data }) => {
   if (data instanceof OffscreenCanvas) {
     surface = data;
-    initialize(surface);
+    initialize(surface).catch(() => postMessage("failed"));
     return;
   }
   if (!renderer) return;

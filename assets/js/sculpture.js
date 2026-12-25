@@ -1,5 +1,9 @@
-import { core, illustration } from "./core.js";
-import { workflows } from "./workflow.js";
+const revision = new URL(import.meta.url).search;
+/** @type {[typeof import("./core.js"), typeof import("./workflow.js")]} */
+const [{ core, illustration }, { workflows }] = await Promise.all([
+  import("./core.js" + revision),
+  import("./workflow.js" + revision),
+]);
 /** @typedef {import("./core.js").Scene} Scene */
 
 /** @param {HTMLElement} stage */

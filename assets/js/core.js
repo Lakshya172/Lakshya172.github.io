@@ -1,4 +1,5 @@
-import { build } from "./gimbal.js";
+/** @type {typeof import("./gimbal.js")} */
+const { build } = await import("./gimbal.js" + new URL(import.meta.url).search);
 /** @typedef {{size:number,time:number,x:number,y:number,spin:number,day:number,level:number,open:number,phase:number,lights:Float32Array}} Scene */
 const { cos, sin } = Math;
 const radii = [0.61, 0.74, 0.87, 1, 1];

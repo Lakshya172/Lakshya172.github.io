@@ -1,6 +1,8 @@
 """Render the GitHub Pages root with Python 3.10+ and no third-party packages."""
 from hashlib import sha256
-from html import escape
+from html import escape, unescape
+import json
+import re
 from pathlib import Path
 from projects import cases
 from journal import reports, studies
@@ -20,13 +22,31 @@ def link(label, url):
     return f'<a class="textlink" href="{escape(url)}">{label} {arrow}</a>'
 
 
-def home_revision(content):
-    # The controller and the generated controls must agree even across cached
-    # deployments. Normalize line endings so Windows and CI produce the same URL.
-    digest = sha256(content.encode("utf8"))
-    for path in [root / "assets/css/site.css", *sorted((root / "assets/js").glob("*.js"))]:
-        digest.update(path.read_text(encoding="utf8").encode("utf8"))
-    return "?v=" + digest.hexdigest()[:12]
+def stamp_assets():
+    # Pages serves these files directly. Normalize previous stamps before
+    # hashing so rebuilding the same checkout produces byte-identical files.
+    files = [root / "assets/css/site.css", *sorted((root / "assets/js").glob("*.js"))]
+    sources = {f: re.sub(r"\?v=[a-f0-9]{12}", "", f.read_text(encoding="utf8")) for f in files}
+    digest = sha256()
+    for source in sources.values():
+        digest.update(source.encode("utf8"))
+    for path in sorted((root / "assets").rglob("*")):
+        if path.suffix in {".woff2", ".webp", ".svg", ".jpg"}:
+            digest.update(path.read_bytes())
+    version = "?v=" + digest.hexdigest()[:12]
+    for path, source in sources.items():
+        # Dynamic imports and worker URLs inherit the entry module query.
+        pattern = r'(from "\./[\w-]+\.js|url\(\.\./[\w./-]+|assets/matte/\w+\.webp)(?=["\)])'
+        updated = re.sub(pattern, lambda m: m[0] + version, source)
+        if updated != path.read_text(encoding="utf8"):
+            path.write_text(updated, encoding="utf8", newline="\n")
+    return version
+
+
+revision = stamp_assets()
+published = []
+person = {"@type": "Person", "@id": base + "#lakshya", "name": "Lakshya Agarwal",
+          "url": base, "sameAs": [github, linkedin]}
 
 
 def render(page, desc, content, article_title=None):
@@ -35,22 +55,31 @@ def render(page, desc, content, article_title=None):
         current = ' aria-current="page"' if (page == slug or (article_title and slug=="journal")) else ""
         nav += f'<a href="{slug}.html"{current}>{label}</a>'
     title = ("Lakshya Agarwal — Backend & Full-Stack Developer" if page=="index"
-             else (article_title or pages[page])+" — Lakshya Agarwal").replace("&","&amp;")
+             else (article_title or pages.get(page, "Page unavailable"))+" — Lakshya Agarwal").replace("&","&amp;")
     url = base + ("" if page=="index" else page+".html")
-    desc = escape(desc)
-    revision = home_revision(content) if page == "index" else ""
-    preload = (f'<link rel="modulepreload" href="assets/js/sculpture.js{revision}" fetchpriority="low">'
-               '<link rel="preload" href="assets/quantum.webp" as="image">' if page=="index" else "")
+    if page != "404":
+        published.append(url)
+    schema = ({"@type": "Article", "headline": unescape(article_title), "author": person,
+               "mainEntityOfPage": url, "description": unescape(desc)} if article_title else person)
+    data = json.dumps({"@context": "https://schema.org", **schema}, ensure_ascii=False).replace("<", r"\u003c")
+    metadata = ('<meta name="robots" content="noindex">' if page == "404" else
+                f'<link rel="canonical" href="{url}"><script type="application/ld+json">{data}</script>')
+    desc = escape(unescape(desc))
+    preload = ""
+    if page == "index":
+        preload = '<link rel="preload" href="assets/quantum.webp" as="image">'
+        preload += "".join(f'<link rel="modulepreload" href="assets/js/{module}.js{revision}" fetchpriority="low">'
+                           for module in ("sculpture", "core", "gimbal", "workflow"))
     html = f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><link rel="preload" href="assets/css/site.css{revision}" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}">
-<link rel="canonical" href="{url}"><meta name="theme-color" content="#040915">
+{metadata}<meta name="theme-color" content="#040915">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
 <meta property="og:type" content="{'article' if article_title else 'website'}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{base}assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <noscript><style>header{{position:static}}.stage,.hero figure,.theme[hidden]{{display:none}}.bar nav{{display:flex!important}}.hero{{grid-template-columns:1fr}}</style></noscript>
-<script>try{{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}}catch{{}}</script>
+<script>try{{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light';if(localStorage.getItem('portfolio-motion')==='paused')document.documentElement.classList.add('quiet')}}catch{{}}</script>
 <link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>{preload}
 <link rel="stylesheet" href="assets/css/site.css{revision}"><script type="module" src="assets/js/site.js{revision}"></script>
 </head><body>
@@ -58,7 +87,8 @@ def render(page, desc, content, article_title=None):
 <div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
 <header><div class="wrap bar">
 <a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
-<nav id="nav-links" aria-label="Main">{nav}</nav>
+<nav id="nav-links" aria-label="Main">{nav}
+<div class="preferences"><button type="button" id="nav-theme" aria-pressed="false">Light theme</button><button type="button" id="nav-motion" aria-pressed="false">Pause background</button></div></nav>
 <div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
 <a class="btn small" href="#contact">Contact {arrow}</a></div>
@@ -70,6 +100,10 @@ def render(page, desc, content, article_title=None):
 <div class="links">{link(email,"mailto:"+email)}{link("GitHub",github)}{link("LinkedIn",linkedin)}<a class="textlink" href="{pdf}" download>Download Resume ↓</a></div>
 <nav aria-label="Explore" class="links">{"".join(link(label,slug+".html") for slug,label in pages.items())}</nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
 </div></footer></body></html>"""
+    html = re.sub(r'assets/[\w./-]+\.(?:webp|woff2|svg|jpg)', lambda m: m[0] + revision, html)
+    if page == "404":
+        # Missing URLs can be arbitrarily deep. Keep same-page fragments local.
+        html = re.sub(r'((?:href|src)=")(?=assets/|[\w-]+\.html)', r'\1/', html)
     (root/(page+".html")).write_text(html+"\n", encoding="utf8", newline="\n")
 
 
@@ -264,3 +298,15 @@ projects_by_slug = {reports[c["id"]]["slug"]: c for c in cases}
 for index, note in enumerate(all_notes):
     following = all_notes[(index + 1) % len(all_notes)]
     render(note["slug"],note["intro"],article(note,following,projects_by_slug.get(note["slug"])),note["title"])
+
+
+render("404", "This page could not be found.",
+       heading("Error 404", "Page not found", "This address may have changed. You can still explore my projects and engineering notes.") +
+       '<div class="links">' + link("Home", "index.html") + link("Work", "work.html") + link("Journal", "journal.html") + '</div>')
+
+entries = "".join(f"  <url><loc>{escape(url)}</loc></url>\n" for url in published)
+(root / "sitemap.xml").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    entries + '</urlset>\n', encoding="utf8", newline="\n")
+(root / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n",
+                                 encoding="utf8", newline="\n")

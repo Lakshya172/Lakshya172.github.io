@@ -3,7 +3,10 @@ const root = document.documentElement;
 // flush style changes made by other callbacks in the same frame.
 let scrollOffset = 0;
 const theme = document.querySelector(".theme");
+const navTheme = document.querySelector("#nav-theme");
+const navMotion = document.querySelector("#nav-motion");
 function applyTheme(light = false) {
+  navTheme?.setAttribute("aria-pressed", String(light));
   root.dataset.theme = light ? "light" : "dark";
   theme?.setAttribute("aria-pressed", String(light));
   document
@@ -35,8 +38,8 @@ if (theme instanceof HTMLButtonElement) {
           image.fetchPriority = "low";
           image.src =
             root.dataset.theme === "light"
-              ? "assets/matte/slate.webp"
-              : "assets/matte/mist.webp";
+              ? "/assets/matte/slate.webp?v=df6096eaeedd"
+              : "/assets/matte/mist.webp?v=df6096eaeedd";
           void image.decode().catch(() => {
             /* CSS retries on demand. */
           });
@@ -45,6 +48,7 @@ if (theme instanceof HTMLButtonElement) {
       { once: true },
     );
   }
+  navTheme?.addEventListener("click", () => theme.click());
   theme.onclick = () => {
     applyTheme(root.dataset.theme !== "light");
     try {
@@ -78,13 +82,21 @@ if (menu instanceof HTMLButtonElement && nav) {
     if (next === compact && !force) return;
     compact = next;
     const collapsed = compact || query.matches;
-    if (!collapsed) close();
+    if (!collapsed) {
+      if (
+        document.activeElement === menu ||
+        document.activeElement?.closest(".preferences")
+      )
+        nav?.querySelector("a")?.focus({ preventScroll: true });
+      close();
+    }
     header?.classList.toggle("compact", compact);
     if (menu instanceof HTMLButtonElement) {
       menu.hidden = !collapsed;
       if (
         compact &&
-        nav?.contains(document.activeElement) &&
+        (nav?.contains(document.activeElement) ||
+          document.activeElement?.matches(".still,.theme")) &&
         menu.getAttribute("aria-expanded") !== "true"
       )
         menu.focus({ preventScroll: true });
@@ -115,14 +127,19 @@ if (menu instanceof HTMLButtonElement && nav) {
     }
   });
   document.addEventListener("click", (e) => {
-    if (e.target !== menu) close();
+    if (
+      e.target instanceof Element &&
+      e.target !== menu &&
+      !e.target.closest(".preferences")
+    )
+      close();
   });
-  nav.addEventListener("focusout", (e) => {
+  document.addEventListener("focusin", (e) => {
     if (
       e instanceof FocusEvent &&
-      e.relatedTarget instanceof Node &&
-      !nav.contains(e.relatedTarget) &&
-      e.relatedTarget !== menu
+      e.target instanceof Node &&
+      !nav.contains(e.target) &&
+      e.target !== menu
     )
       close();
   });
@@ -212,12 +229,36 @@ if (
 ) {
   const syncSurface = () => {
     stopSurface.hidden = motion.matches;
+    const paused = String(root.classList.contains("quiet"));
+    stopSurface.setAttribute("aria-pressed", paused);
+    navMotion?.setAttribute("aria-pressed", paused);
+    if (navMotion instanceof HTMLElement) navMotion.hidden = motion.matches;
+    if (motion.matches || paused === "true")
+      surfaceLayer.style.removeProperty("translate");
   };
   syncSurface();
   motion.addEventListener("change", syncSurface);
+  navMotion?.addEventListener("click", () => stopSurface.click());
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    try {
+      root.classList.toggle(
+        "quiet",
+        localStorage.getItem("portfolio-motion") === "paused",
+      );
+    } catch {
+      /* Storage is optional. */
+    }
+    syncSurface();
+  });
   stopSurface.onclick = () => {
     const stopped = root.classList.toggle("quiet");
-    stopSurface.setAttribute("aria-pressed", String(stopped));
+    syncSurface();
+    try {
+      localStorage.setItem("portfolio-motion", stopped ? "paused" : "running");
+    } catch {
+      /* Session-only preference. */
+    }
   };
   let pending = 0,
     x = 0,
@@ -245,7 +286,8 @@ if (
   };
   // Only the fallback browser path needs per-scroll style mutations.
   const nativeDepth = CSS.supports("animation-timeline: scroll()");
-  if (!nativeDepth) window.addEventListener("scroll", move, { passive: true });
+  if (!nativeDepth && !matchMedia("(pointer:coarse)").matches)
+    window.addEventListener("scroll", move, { passive: true });
   window.addEventListener(
     "pointermove",
     (event) => {
@@ -263,6 +305,7 @@ if ("IntersectionObserver" in window && !motion.matches) {
       if (!entry.isIntersecting) continue;
       entrances.unobserve(entry.target);
       if (entry.boundingClientRect.top < innerHeight * 0.6) continue;
+      if (root.classList.contains("quiet") || motion.matches) continue;
       entry.target.classList.add("arriving");
       entry.target.addEventListener(
         "animationend",
@@ -272,6 +315,8 @@ if ("IntersectionObserver" in window && !motion.matches) {
     }
   });
   document
-    .querySelectorAll(".feature > .lab,.case > div:last-child,.block > div")
+    .querySelectorAll(
+      ".feature > .lab,.case > div:last-child,.block > div,.entry,.reading section",
+    )
     .forEach((node) => entrances.observe(node));
 }
