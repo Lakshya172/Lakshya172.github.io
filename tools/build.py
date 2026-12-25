@@ -147,8 +147,16 @@ hero = f"""<section class="hero" id="intro"><div class="copy">
 <div class="actions"><a class="btn primary" href="#work">Explore work <span>↓</span></a>
 <a class="btn" href="{pdf}" download>Download Resume <span>↓</span></a></div>
 <div class="links">{link("GitHub",github)}{link("LinkedIn",linkedin)}</div></div>
-<figure><div class="stage" role="img" aria-label="Flowing particle sculpture"></div>
-<figcaption hidden><button aria-label="Pause animation" class="pause"></button><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
+<figure class="quantum"><div class="stage" aria-hidden="true"></div>
+<figcaption hidden>
+<button aria-label="Pause animation" class="pause"></button>
+<button class="explore" aria-expanded="false" aria-controls="workflow">Explore Quantum Core</button>
+<div id="workflow" hidden><template>
+<select aria-label="Simulated workflow"><option>AI request</option>{"".join('<option>'+c["name"].split()[0]+'</option>' for c in cases)}</select>
+<button class="run">Run</button>
+<div role="group" aria-label="Inspect a stage" class="layers">{"".join('<button></button>' for _ in range(5))}</div>
+<p class="explanation" aria-live="polite"></p>
+</template></div></figcaption></figure></section>
 <section class="overview" aria-label="Engineering practice">{overview}</section>
 <section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2>{link("All case studies","work.html")}</div>{rows}</section>"""
 featured = reports["rinky"]

@@ -29,8 +29,16 @@
 <div class="actions"><a class="btn primary" href="#work">Explore work <span>↓</span></a>
 <a class="btn" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume <span>↓</span></a></div>
 <div class="links"><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a></div></div>
-<figure><div class="stage" role="img" aria-label="Flowing particle sculpture"></div>
-<figcaption hidden><button aria-label="Pause animation" class="pause"></button><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
+<figure class="quantum"><div class="stage" aria-hidden="true"></div>
+<figcaption hidden>
+<button aria-label="Pause animation" class="pause"></button>
+<button class="explore" aria-expanded="false" aria-controls="workflow">Explore Quantum Core</button>
+<div id="workflow" hidden><template>
+<select aria-label="Simulated workflow"><option>AI request</option><option>EligiCore</option><option>PratiBimb</option><option>Cartograph</option><option>Rinky</option></select>
+<button class="run">Run</button>
+<div role="group" aria-label="Inspect a stage" class="layers"><button></button><button></button><button></button><button></button><button></button></div>
+<p class="explanation" aria-live="polite"></p>
+</template></div></figcaption></figure></section>
 <section class="overview" aria-label="Engineering practice"><a href="work.html#eligicore"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H21V10H3ZM3 14H21V20H3ZM6 7H9M6 17H9"/></svg><h3>Backend &amp; systems</h3><p>Cache shared job data while keeping each applicant’s resume separate.</p></a><a href="work.html#rinky"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4H22V20H2ZM2 9H22M9 9V20"/></svg><h3>Full-stack development</h3><p>Connect a live shop and its admin tools to 31 REST endpoints.</p></a><a href="work.html#pratibimb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8L12 3L20 8V16L12 21L4 16ZM4 8L12 13L20 8M12 13V21"/></svg><h3>AI &amp; intelligent systems</h3><p>Run vision models locally and mask private fields before planning actions.</p></a><a href="work.html#cartograph"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L21 6Q21 18 12 22Q3 18 3 6ZM8 11L11 14L16 9"/></svg><h3>Quality &amp; security</h3><p>Check untrusted pull requests without hiding unexpected parse failures.</p></a></section>
 <section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2><a class="textlink" href="work.html">All case studies <span aria-hidden="true">↗</span></a></div><section class="feature"><div><small>01 / Eligibility and matching engine</small><h3>EligiCore</h3>
     <h4>Can a strong match still fail a requirement?</h4><p>Applicants need to know which requirement rules out a job, even when their resume uses all the right keywords.</p><strong>3,030 tests · 98% statement coverage</strong><small>Python · FastAPI · React</small>

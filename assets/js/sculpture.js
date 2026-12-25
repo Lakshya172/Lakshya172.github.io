@@ -1,54 +1,6 @@
-import { particles } from "./particles.js";
-
-/** @typedef {{size:number,time:number,x:number,y:number,spin:number,px:number,py:number,weights:Float32Array,day:number,level:number}} Scene */
-
-// The 2D path draws a small family of parametric streams, independent of WebGL.
-/** @param {HTMLCanvasElement} surface */
-function streams(surface) {
-  const ctx = surface.getContext("2d");
-  return {
-    dispose() {
-      ctx?.clearRect(0, 0, surface.width, surface.height);
-    },
-    /** @param {Scene} state */
-    draw({ size, time, spin, x, y, weights, day }) {
-      if (!ctx) return;
-      const [a, b, c, d] = weights;
-      ctx.clearRect(0, 0, size, size);
-      ctx.save();
-      ctx.translate(size / 2, size / 2);
-      ctx.rotate(spin + 0.52 + x);
-      ctx.scale(size * 0.133, size * 0.133);
-      ctx.lineWidth = 7.5 / size;
-      ctx.setLineDash([0.019, 0.036]);
-      for (let i = 0; i < 26; i++) {
-        const v = i * 0.24 + time * 0.3;
-        ctx.strokeStyle =
-          "hsl(" +
-          (210 + day * 13 + i * 0.35) +
-          " 96% " +
-          (63 - day * 20 + 12 * Math.sin(v)) +
-          "% / .69)";
-        ctx.beginPath();
-        for (let j = 0; j <= 128; j++) {
-          const t = (j * Math.PI) / 64;
-          const r =
-            2.08 + 0.74 * Math.cos(v) + 0.59 * Math.cos(3 * t + time * 0.28);
-          const tx = r * (a * Math.cos(2 * t) + (1 - a) * Math.cos(t));
-          const ty = r * ((a + d) * Math.sin(2 * t) + (b + c) * Math.sin(t));
-          ctx.lineTo(
-            tx,
-            ty * 0.78 +
-              (0.25 + y) * Math.sin(v + t) +
-              c * 0.55 * Math.cos(3 * t),
-          );
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    },
-  };
-}
+import { core, illustration } from "./core.js";
+import { workflows } from "./workflow.js";
+/** @typedef {import("./core.js").Scene} Scene */
 
 /** @param {HTMLElement} stage */
 export function mount(
@@ -58,9 +10,23 @@ export function mount(
 ) {
   const controls = stage.nextElementSibling;
   if (!(controls instanceof HTMLElement)) return () => {};
-  const [pause, prev, next] = controls.querySelectorAll("button");
-  const label = controls.querySelector("output");
-
+  // Avoid a synchronous native select layout during initial HTML parsing.
+  // On a back/forward cache restore the controls are already present.
+  const template = controls.querySelector("template");
+  template?.replaceWith(template.content);
+  const [pause, explore, run, ...steps] = controls.querySelectorAll("button");
+  const panel = controls.querySelector("#workflow");
+  const mode = controls.querySelector("select");
+  const explanation = controls.querySelector(".explanation");
+  const figure = stage.parentElement;
+  if (!(panel instanceof HTMLElement) || !mode || !explanation || !figure)
+    return () => {};
+  let open = false,
+    running = false,
+    travel = 0,
+    speed = 0,
+    phase = 0,
+    index = -1;
   const mobile = matchMedia("(pointer:coarse)").matches;
   const cores = navigator.hardwareConcurrency || 4;
   const memory = Number(
@@ -80,7 +46,7 @@ export function mount(
     typeof canvas.transferControlToOffscreen === "function"
   ) {
     try {
-      worker = new Worker(new URL("./particle-worker.js", import.meta.url), {
+      worker = new Worker(new URL("./core-worker.js", import.meta.url), {
         type: "module",
       });
     } catch {
@@ -91,11 +57,10 @@ export function mount(
     ? null
     : canvas.getContext("webgl2", {
         alpha: true,
-        depth: false,
-        antialias: false,
+        depth: true,
+        antialias: true,
         powerPreference: "low-power",
       });
-  const forms = ["Trefoil", "Orbit", "Interlock", "Helix"];
   const theme = () =>
     Number(document.documentElement.dataset.theme === "light");
   /** @type {Scene} */
@@ -105,23 +70,26 @@ export function mount(
     x: 0,
     y: 0,
     spin: 0,
-    px: 3,
-    py: 3,
-    weights: new Float32Array([1, 0, 0, 0]),
+    open: 0,
+    phase: 0,
+    lights: new Float32Array(5),
     day: theme(),
     level: Math.min(2, ceiling),
   };
-  let index = 0,
-    frame = 0,
+  let frame = 0,
     last = 0,
     due = 0,
     visible = false,
     paused = false,
     dirty = true;
-  let ax = 3,
-    ay = 3,
+  let ax = 0,
+    ay = 0,
     angle = 0,
     drag = 0,
+    startX = 0,
+    startY = 0,
+    pointer = -1,
+    moved = false,
     samples = 0,
     elapsed = 0,
     slow = 0,
@@ -129,7 +97,7 @@ export function mount(
   let width = 0,
     cooldown = 0;
   let surface = backup;
-  let renderer = streams(backup);
+  let renderer = illustration(backup);
   function resize() {
     if (!width || (worker && surface === backup && !surface.isConnected))
       return;
@@ -139,7 +107,7 @@ export function mount(
       Math.round(
         Math.min(
           [420, 640, 880, 1150][state.level],
-          width * Math.min(devicePixelRatio, scale),
+          width * Math.min(Math.max(1.25, devicePixelRatio), scale, 1.5),
         ),
       ),
     );
@@ -160,7 +128,7 @@ export function mount(
   function connect(forceFallback = false) {
     renderer.dispose();
     surface = backup;
-    renderer = streams(backup);
+    renderer = illustration(backup);
     if (worker && !forceFallback) {
       surface = canvas;
       renderer = {
@@ -172,7 +140,7 @@ export function mount(
       };
     } else if (gl && !forceFallback) {
       try {
-        renderer = particles(gl);
+        renderer = core(gl);
         surface = canvas;
       } catch (error) {
         console.warn(error);
@@ -247,29 +215,98 @@ export function mount(
     if (!still && !dirty && last >= interactingUntil) measure(delta);
     last = now;
     dirty = false;
-    const dt = Math.min(delta, 55) * 0.001;
+
+    const dt = Math.min(delta, 65) * 0.001;
     const ease = still ? 1 : 1 - Math.exp(-dt * 8);
-    if (!still) state.time += dt;
-    const hover = ax < 2;
-    state.x += ((hover ? ax * 0.37 : 0) - state.x) * ease;
-    state.y += ((hover ? -ay * 0.35 : 0) - state.y) * ease;
-    state.px = ax;
-    state.py = ay;
-    const scrollSpin = Math.min(0.62, getScrollOffset() * 0.00086);
-    state.spin += (angle + scrollSpin - state.spin) * ease;
+    // One continuous coordinate. Reversing changes direction only, never pose.
+    if (reduced.matches) travel = Number(open);
+    else if (!paused) {
+      // Ease the velocity through zero on an interrupted reveal.
+      speed += ((open ? 1 : -1) - speed) * (1 - Math.exp(-dt * 22));
+      travel = Math.max(0, Math.min(1, travel + speed * dt));
+      if (travel === 0 || travel === 1) speed = 0;
+    }
+    state.open = travel * travel * (3 - 2 * travel);
+    if (open && travel >= 0.9 && !figure?.hasAttribute("data-ready"))
+      figure?.setAttribute("data-ready", "");
+    if (!still) state.time += dt * (1 - state.open * 0.93);
+    if (travel === 1 && running && !still) {
+      phase = Math.min(5, phase + dt / 1.65);
+      const active = Math.min(4, Math.floor(phase));
+      if (active !== index) highlight(active);
+      if (phase === 5) setRunning(false);
+    }
+    // Packets dwell at their source, then follow the bus to the next layer.
+    const part = Math.max(0, ((phase % 1) - 0.34) / 0.66);
+    const packet = Math.min(
+      4,
+      Math.floor(phase) + part * part * (3 - 2 * part),
+    );
+    state.phase +=
+      (packet - state.phase) * (still ? 1 : 1 - Math.exp(-dt * 20));
+    for (let j = 0; j < 5; j++)
+      state.lights[j] += (Number(j === index) - state.lights[j]) * ease;
+    if (!still) {
+      state.x += (ax * 0.21 - state.x) * ease;
+      state.y += (-ay * 0.18 - state.y) * ease;
+      const scrollSpin = Math.min(0.46, getScrollOffset() * 0.0007);
+      state.spin += (angle + scrollSpin - state.spin) * ease;
+    }
     state.day += (theme() - state.day) * ease;
-    for (let i = 0; i < 4; i++)
-      state.weights[i] += (Number(i === index) - state.weights[i]) * ease;
     renderer.draw(state);
   }
   /** @param {number} value */
-  function select(value) {
-    index = (value + 4) % 4;
-    if (label) label.textContent = "0" + (index + 1) + " / " + forms[index];
-    stage.setAttribute("aria-label", forms[index] + " particle sculpture");
+  function highlight(value) {
+    index = value;
+    const flow = workflows[mode?.selectedIndex || 0];
+    steps.forEach((button, i) => {
+      if (button.textContent !== flow[i][0]) button.textContent = flow[i][0];
+      button.setAttribute("aria-pressed", String(i === index));
+    });
+    if (explanation) explanation.textContent = flow[index][1];
+    invalidate();
+  }
+  /** @param {boolean} value */
+  function setRunning(value) {
+    running = value;
+    const playing = running && !paused;
+    run.textContent = playing
+      ? "Stop"
+      : paused || reduced.matches
+        ? "Next"
+        : "Run";
+    run.setAttribute(
+      "aria-label",
+      playing
+        ? "Stop simulation"
+        : paused || reduced.matches
+          ? "Next stage"
+          : "Run simulation",
+    );
+  }
+  function start() {
+    phase = 0;
+    highlight(0);
+    setRunning(!paused && !reduced.matches);
+  }
+  function toggle() {
+    open = !open;
+    if (paused || reduced.matches) {
+      travel = Number(open);
+      speed = 0;
+    }
+    if (panel instanceof HTMLElement) panel.hidden = !open;
+    explore.setAttribute("aria-expanded", String(open));
+    explore.textContent = open ? "Close" : "Explore Quantum Core";
+    if (open) {
+      if (travel === 0 || paused || reduced.matches) start();
+    } else {
+      figure?.removeAttribute("data-ready");
+    }
     invalidate();
   }
   function sync() {
+    setRunning(running && !reduced.matches);
     pause.hidden = reduced.matches;
     pause.dataset.paused = String(paused);
     pause.setAttribute(
@@ -286,43 +323,102 @@ export function mount(
     },
     opts,
   );
-  prev.addEventListener("click", () => select(index - 1), opts);
-  next.addEventListener("click", () => select(index + 1), opts);
-  document.querySelectorAll(".feature").forEach((el, i) => {
-    for (const key of ["focusin", "pointerenter"])
-      el.addEventListener(
-        key,
-        () => {
-          if (visible && !mobile && !paused && !reduced.matches) select(i);
-        },
-        opts,
-      );
-  });
+  explore.addEventListener("click", toggle, opts);
+  steps.forEach((button, i) =>
+    button.addEventListener(
+      "click",
+      () => {
+        setRunning(false);
+        phase = i;
+        highlight(i);
+      },
+      opts,
+    ),
+  );
+  mode.addEventListener("change", start, opts);
+  run.addEventListener(
+    "click",
+    () => {
+      if (paused || reduced.matches) {
+        setRunning(false);
+        phase = (index + 1) % 5;
+        highlight(phase);
+      } else if (running) setRunning(false);
+      else start();
+    },
+    opts,
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        event.key === "Escape" &&
+        open &&
+        visible &&
+        !document.querySelector('#menu[aria-expanded="true"]')
+      ) {
+        toggle();
+        explore.focus({ preventScroll: true });
+      }
+    },
+    opts,
+  );
   stage.addEventListener(
     "pointerdown",
     (e) => {
-      drag = e.clientX;
-      stage.setPointerCapture(e.pointerId);
+      if (!e.isPrimary || e.button !== 0) {
+        pointer = -1;
+        return;
+      }
+      pointer = e.pointerId;
+      startX = drag = e.clientX;
+      startY = e.clientY;
+      moved = false;
+      stage.setPointerCapture(pointer);
     },
     opts,
   );
   stage.addEventListener(
     "pointermove",
     (e) => {
-      if (paused || reduced.matches) return;
-      if (stage.hasPointerCapture(e.pointerId)) {
-        angle += (e.clientX - drag) * 0.009;
+      if (pointer === e.pointerId) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 7)
+          moved = true;
+        if (moved && !open && !paused && !reduced.matches)
+          angle += (e.clientX - drag) * 0.009;
         drag = e.clientX;
       }
-      ax = (e.offsetX / width) * 2 - 1;
-      ay = 1 - (e.offsetY / width) * 2;
+      if (e.pointerType === "mouse" && width) {
+        ax = (e.offsetX / width) * 2 - 1;
+        ay = 1 - (e.offsetY / width) * 2;
+      }
+    },
+    opts,
+  );
+  stage.addEventListener(
+    "pointerup",
+    (e) => {
+      if (
+        e.pointerId === pointer &&
+        !moved &&
+        Math.hypot(e.clientX - startX, e.clientY - startY) < 8
+      )
+        toggle();
+      pointer = -1;
+    },
+    opts,
+  );
+  stage.addEventListener(
+    "pointercancel",
+    () => {
+      pointer = -1;
     },
     opts,
   );
   stage.addEventListener(
     "pointerleave",
     () => {
-      ax = ay = 3;
+      ax = ay = 0;
     },
     opts,
   );
@@ -379,7 +475,10 @@ export function mount(
       fail();
     }
   } else connect();
-  select(0);
+  panel.hidden = true;
+  explore.textContent = "Explore Quantum Core";
+  explore.setAttribute("aria-expanded", "false");
+  figure.removeAttribute("data-ready");
   sync();
   bounds.observe(stage);
   visibility.observe(stage);

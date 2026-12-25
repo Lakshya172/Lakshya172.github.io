@@ -227,13 +227,27 @@ try {
   await p.mouse.move(870, 450);
   const canvas = p.locator("canvas");
   await canvas.waitFor({ timeout: 5000 });
-  await p.getByRole("button", { name: "Next form" }).click();
-  assert.match(await p.locator("output").innerText(), /Orbit/i);
+  const toggle = p.locator(".explore");
+  const ready = p.locator("figure[data-ready]");
+  await toggle.focus();
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(310);
+  await p.keyboard.press("Space");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  await p.waitForTimeout(450);
+  await p.locator(".stage").click();
+  await ready.waitFor();
+  assert.equal(await p.locator(".layers button").count(), 5);
+  await p.locator(".layers button").nth(2).click();
+  assert.match(await p.locator(".explanation").innerText(), /database/);
+  await p.keyboard.press("Escape");
+  assert(await toggle.evaluate((el) => el === document.activeElement));
+  await p.waitForTimeout(1250);
   const perf = await p.evaluate(async () => {
     const gl = document.querySelector("canvas").getContext("webgl2");
     let draws = 0;
-    const draw = gl.drawArrays.bind(gl);
-    gl.drawArrays = (...args) => {
+    const draw = gl.drawElementsInstanced.bind(gl);
+    gl.drawElementsInstanced = (...args) => {
       draws++;
       draw(...args);
     };
@@ -265,17 +279,42 @@ try {
   assert.equal(perf.idleDraws, 0);
   assert(perf.draws > 0);
   await p.click(".pause");
-  for (const form of ["Interlock", "Helix", "Trefoil"]) {
-    await p.getByRole("button", { name: "Next form" }).click();
-    await p.waitForTimeout(1150);
-    assert((await p.locator("output").textContent()).includes(form));
-    await p
-      .locator("figure")
-      .screenshot({ path: "artifacts/" + form + ".png" });
+
+  await toggle.click();
+  await ready.waitFor();
+  const layer = p.locator('.layers button[aria-pressed="true"]');
+  await p.locator(".layers button").nth(3).click();
+  assert.equal(await layer.innerText(), "Execution");
+  await p.locator("figure").screenshot({ path: "artifacts/core.png" });
+  for (let index = 1; index <= 4; index++) {
+    await p.locator("#workflow select").selectOption({ index });
+    await p.locator(".layers button").last().click();
+    assert.equal(await layer.count(), 1);
+    assert((await p.locator(".explanation").innerText()).length > 15);
   }
+  // Keep access to the original canvas while the 2D projection replaces it.
+  const direct = await canvas.elementHandle();
+  const loss = await direct.evaluateHandle((el) =>
+    el.getContext("webgl2").getExtension("WEBGL_lose_context"),
+  );
+  await loss.evaluate((ext) => ext.loseContext());
+  await p
+    .locator('[data-quality="fallback"] canvas')
+    .waitFor({ timeout: 4000 });
+  await p.locator(".layers button").first().click();
+  await p.waitForTimeout(200);
+  await loss.evaluate((ext) => ext.restoreContext());
+  await p
+    .locator('.stage:not([data-quality="fallback"]) canvas')
+    .waitFor({ timeout: 4000 });
+  assert.equal(await layer.innerText(), "Request");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.locator(".pause").waitFor({ state: "hidden", timeout: 3500 });
   assert(await canvas.isVisible());
+  await p.locator(".run").click();
+  assert.equal(await layer.innerText(), "REST API");
+  await p.keyboard.press("Escape");
+  assert(await p.locator("#workflow").isHidden());
   await p.click('a[href="#work"]');
   await shot("selected");
   await p.click('a[href="work.html#eligicore"]');
@@ -305,6 +344,10 @@ try {
     .locator('[data-quality="fallback"] canvas')
     .waitFor({ timeout: 4000 });
   await noGpu.screenshot({ path: "artifacts/fallback.png" });
+  await noGpu.locator(".explore").click();
+  await noGpu.locator("figure[data-ready]").waitFor();
+  await noGpu.locator(".layers button").last().click();
+  assert.match(await noGpu.locator(".explanation").innerText(), /permissions/);
   assert.deepEqual(errors, []);
   console.log("Links, graphics and fallback checks passed");
 } finally {

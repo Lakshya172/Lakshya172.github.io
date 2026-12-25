@@ -1,5 +1,5 @@
-import { particles } from "./particles.js";
-/** @type {ReturnType<typeof particles>|undefined} */
+import { core } from "./core.js";
+/** @type {ReturnType<typeof core>|undefined} */
 let renderer;
 /** @type {OffscreenCanvas} */
 let surface;
@@ -7,8 +7,8 @@ let surface;
 function initialize(target) {
   const gl = target.getContext("webgl2", {
     alpha: true,
-    depth: false,
-    antialias: false,
+    depth: true,
+    antialias: true,
     powerPreference: "low-power",
   });
   if (!gl) {
@@ -18,7 +18,7 @@ function initialize(target) {
   function create() {
     if (!gl) return;
     try {
-      renderer = particles(gl);
+      renderer = core(gl);
       postMessage("ready");
     } catch {
       postMessage("failed");

@@ -1875,3 +1875,137 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
     margin-bottom: 0;
   }
 }
+
+/* Quantum Core occupies only the original square and its caption. */
+
+.quantum .stage {
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+.quantum .stage:active {
+  cursor: grabbing;
+}
+.quantum figcaption {
+  container-type: inline-size;
+  inset: 0;
+  align-items: flex-end;
+  pointer-events: none;
+  gap: clamp(4px, 1.6%, 12px);
+}
+.quantum :is(button, select) {
+  pointer-events: auto;
+  touch-action: manipulation;
+  height: clamp(34px, 8cqw, 42px);
+  font:
+    600 clamp(12px, 2.6cqw, 15px)/1.25 Manrope,
+    Arial,
+    sans-serif;
+}
+.quantum :is(button, select):active {
+  background: var(--wash);
+  color: var(--accent);
+}
+.quantum .run {
+  min-width: 4.5em;
+}
+.quantum .pause {
+  width: clamp(34px, 8cqw, 42px);
+}
+.quantum button:not(.pause),
+.quantum select {
+  width: auto;
+  border-radius: 40px;
+  padding: 0 clamp(10px, 2.6cqw, 20px);
+}
+.explore:after {
+  content: "+";
+  margin-left: 10px;
+  color: var(--accent);
+}
+.explore[aria-expanded="true"]:after {
+  content: "−";
+}
+#workflow:not([hidden]) {
+  display: contents;
+}
+.quantum select {
+  max-width: 35%;
+  padding-right: 3px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  cursor: pointer;
+}
+.quantum option {
+  background: var(--surface);
+}
+.quantum .layers {
+  position: absolute;
+  top: 11%;
+  right: 0;
+  width: 42%;
+  height: 56%;
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  counter-reset: step;
+}
+.quantum .layers button {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 0 0 1cqw;
+  height: 100%;
+  text-align: left;
+  counter-increment: step;
+  font-size: clamp(12px, 3cqw, 17px);
+}
+.layers button:before {
+  content: "0" counter(step);
+  font: var(--mono);
+  font-size: clamp(10px, 2.35cqw, 13px);
+  margin-right: 2cqw;
+  color: var(--dim);
+}
+.quantum .layers button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.layers button[aria-pressed="true"]:before {
+  content: "→";
+  color: inherit;
+}
+.quantum .explanation {
+  position: absolute;
+  bottom: max(41px, 11%);
+  text-align: center;
+  width: 98%;
+  left: 1%;
+  font-size: clamp(12px, 2.85cqw, 16px);
+  line-height: 1.32;
+  text-wrap: balance;
+}
+@container (max-width:360px) {
+  .quantum button:not(.pause),
+  .quantum select {
+    padding-inline: 7px;
+  }
+  .quantum .layers button {
+    padding: 0;
+  }
+  .quantum select {
+    width: 32%;
+    padding-right: 0;
+  }
+  .explore[aria-expanded="true"]:after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quantum[data-ready] .layers,
+  .quantum[data-ready] .explanation {
+    animation: arrive 0.28s var(--ease) backwards;
+  }
+  .quantum:not([data-ready]) :is(.layers, .explanation) {
+    visibility: hidden;
+  }
+}
