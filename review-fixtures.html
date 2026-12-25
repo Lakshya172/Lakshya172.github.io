@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a clean report can hide a failed parse — Lakshya Agarwal</title><meta name="description" content="Cartograph compares two revisions. An empty diagnostics list can describe a perfectly readable change and still leave a question about its history.">
+<link rel="canonical" href="https://lakshya172.github.io/review-fixtures.html"><meta name="theme-color" content="#040915">
+<meta property="og:title" content="Why a clean report can hide a failed parse — Lakshya Agarwal"><meta property="og:description" content="Cartograph compares two revisions. An empty diagnostics list can describe a perfectly readable change and still leave a question about its history.">
+<meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/review-fixtures.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>Why a clean report can hide a failed parse</h1><p>Cartograph compares two revisions. An empty diagnostics list can describe a perfectly readable change and still leave a question about its history.</p><small>Lakshya Agarwal · CI reliability</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small><a href="#part-1">One change, two trees</a><a href="#part-2">Why the bot kept warning</a><a href="#part-3">Test a near miss</a></nav>
+<div><section id="part-1"><h2>One change, two trees</h2><p>Suppose a pull request repairs a file the analyser could not read on the base branch. The proposed revision parses cleanly. Anyone reading only the top-level diagnostics might conclude that the comparison covered both trees completely.</p><p>In the CLI output I reviewed, the top-level summary describes the after tree. Schema 1.5 provides separate parsing information for each side. I corrected the documentation and checked the four combinations of success and failure.</p></section><section id="part-2"><h2>Why the bot kept warning</h2><p>Cartograph’s own parser tests include two deliberately malformed UTF-8 files. They were present in both revisions, so the review workflow kept warning about incomplete analysis even when a pull request touched unrelated code.</p><p>I kept the narrow exception in the review workflow. It checks the exact path and bytes of known fixtures before omitting them from temporary copies. The actual parser keeps encountering those inputs in its tests.</p><pre><code>Base fails, proposed revision parses
+Inspect result.parsing.before
+Then compare result.parsing.after</code></pre></section><section id="part-3"><h2>Test a near miss</h2><p>A fixture with one changed byte is a different input. The helper must leave it available for analysis. A path through a symbolic link also stops cleanup. Neither case should silently inherit the exception.</p><p>That is why I like a regression test for the nearest input that must fail a check. It shows where the exception ends, which is the hardest part of explaining a filter in code review.</p></section>
+<section class="sources"><h2>Further reading</h2><div class="links"><a class="textlink" href="https://github.com/Rexy-5097/cartograph/pull/291">Merged change and checks <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html#cartograph">Cartograph case study <span aria-hidden="true">↗</span></a></div></section>
+<div class="next"><small>Next note</small><a class="textlink" href="raft-elections.html">What a Raft voter has to remember <span aria-hidden="true">↗</span></a></div></div>
+</div></article></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>

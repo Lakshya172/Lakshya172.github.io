@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I’d compare gRPC and REST — Lakshya Agarwal</title><meta name="description" content="A benchmark can accidentally measure a new connection, a larger response or a cold server. I’d start by making the two calls do the same job.">
+<link rel="canonical" href="https://lakshya172.github.io/api-benchmarks.html"><meta name="theme-color" content="#040915">
+<meta property="og:title" content="How I’d compare gRPC and REST — Lakshya Agarwal"><meta property="og:description" content="A benchmark can accidentally measure a new connection, a larger response or a cold server. I’d start by making the two calls do the same job.">
+<meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/api-benchmarks.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>How I’d compare gRPC and REST</h1><p>A benchmark can accidentally measure a new connection, a larger response or a cold server. I’d start by making the two calls do the same job.</p><small>Lakshya Agarwal · API design</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small><a href="#part-1">Define a comparable request</a><a href="#part-2">Separate cold and warm paths</a><a href="#part-3">Choose for the caller</a></nav>
+<div><section id="part-1"><h2>Define a comparable request</h2><p>Consider a service that returns the top ten jobs for a candidate. To compare two API implementations I’d give them the same ranking function, input record, output fields and ordering. I’d check the returned job IDs and scores before looking at the timings.</p><p>For the first experiment I’d compare a JSON HTTP endpoint with a unary gRPC call using Protocol Buffers. These are concrete implementations. REST itself does not prescribe JSON.</p></section><section id="part-2"><h2>Separate cold and warm paths</h2><p>Creating a connection for one client and reusing an existing channel for the other gives the second client a head start. I’d measure the first call separately, then run both clients over reusable connections.</p><p>A second experiment would serialize an already computed result without making a network call. If one encoding wins there but the full requests are nearly identical, the ranking computation may dominate the budget.</p><pre><code>Same 10 results, same field set
+Run 1   first request
+Run 2   warm connections
+Run 3   encoding only</code></pre></section><section id="part-3"><h2>Choose for the caller</h2><p>I’d weigh client generation, browser support, debugging and how frequently the schema changes. A browser-facing service and an internal streaming service have different constraints.</p><p>I’d report a latency distribution, payload bytes and CPU time at a stated concurrency. Until those measurements exist, there is no winner to announce.</p></section>
+<section class="sources"><h2>Further reading</h2><div class="links"><a class="textlink" href="https://grpc.io/docs/guides/performance/">gRPC performance guidance <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html#eligicore">EligiCore case study <span aria-hidden="true">↗</span></a></div></section>
+<div class="next"><small>Next note</small><a class="textlink" href="catalogue.html">Two fixes for a 53 MB catalogue <span aria-hidden="true">↗</span></a></div></div>
+</div></article></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>

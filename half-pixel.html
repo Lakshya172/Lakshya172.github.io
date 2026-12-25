@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The half pixel that changed a model input — Lakshya Agarwal</title><meta name="description" content="Python and TypeScript drew the same screenshot at different heights. Comparing the intermediate images made the first wrong byte much easier to find.">
+<link rel="canonical" href="https://lakshya172.github.io/half-pixel.html"><meta name="theme-color" content="#040915">
+<meta property="og:title" content="The half pixel that changed a model input — Lakshya Agarwal"><meta property="og:description" content="Python and TypeScript drew the same screenshot at different heights. Comparing the intermediate images made the first wrong byte much easier to find.">
+<meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/half-pixel.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>The half pixel that changed a model input</h1><p>Python and TypeScript drew the same screenshot at different heights. Comparing the intermediate images made the first wrong byte much easier to find.</p><small>Lakshya Agarwal · Browser inference</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small><a href="#part-1">Start before inference</a><a href="#part-2">A small case that explains the result</a><a href="#part-3">Turn the mismatch into a test</a></nav>
+<div><section id="part-1"><h2>Start before inference</h2><p>For PratiBimb, our browser pipeline had to reproduce the image preparation used during training. The model sees a tensor of numbers. Two screenshots that look identical at a glance can produce quite different inputs.</p><p>I compared the dimensions at each step before looking at model predictions. On six of the 40 fixtures, the browser had already diverged by the time it decided how tall to make the resized image.</p></section><section id="part-2"><h2>A small case that explains the result</h2><p>Take a 1024 × 644 screenshot and scale its width to 640. The new height lands exactly halfway between two integers. Python chooses the even neighbour. JavaScript’s Math.round chooses the higher neighbour for this positive value.</p><p>The extra row changes how the image is sampled and padded. In a separate 1280 × 721 fixture, up to 25.7% of the input bytes differed. That percentage describes a tensor comparison. It says nothing about the model’s accuracy.</p><pre><code>644 × 640 ÷ 1024 = 402.5
+Python round → 402 rows
+JavaScript Math.round → 403 rows</code></pre></section><section id="part-3"><h2>Turn the mismatch into a test</h2><p>The training pipeline set the rule. I used half-even rounding on the browser side. The team’s regression checks include a table of tie cases, all 16 training sizes and a sweep across other halfway values.</p><p>I’d keep both 402.5 and 403.5 in a small test. One rounds down and one rounds up. A fix that always floors the height would pass the first example and fail the second.</p></section>
+<section class="sources"><h2>Further reading</h2><div class="links"><a class="textlink" href="https://github.com/ronitsaha11/pratibimb/blob/d91e14a152ae7ee42cb95e867a448de59417f3e3/artifacts/experiments/W1-QG03a-t1-production-robustness/decision.md">Experiment record <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/ronitsaha11/pratibimb/blob/d91e14a152ae7ee42cb95e867a448de59417f3e3/packages/perception/src/preprocess.ts">Preprocessing code <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html#pratibimb">PratiBimb case study <span aria-hidden="true">↗</span></a></div></section>
+<div class="next"><small>Next note</small><a class="textlink" href="catalogue-cache.html">What can two job applicants share? <span aria-hidden="true">↗</span></a></div></div>
+</div></article></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>

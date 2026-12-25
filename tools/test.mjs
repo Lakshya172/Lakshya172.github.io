@@ -40,10 +40,27 @@ try {
     links = [];
   mkdirSync("artifacts", { recursive: true });
   const shot = (name) => p.screenshot({ path: "artifacts/" + name + ".png" });
-  for (const name of ["index", "work", "about", "journal", "resume"]) {
+  const pages = ["index", "work", "about", "journal", "resume"];
+  const routes = [...pages];
+  for (const name of routes) {
     await p.goto(base + name + ".html");
     await p.waitForTimeout(650);
     assert.equal(await p.locator("h1").count(), 1);
+    if (name === "journal") {
+      const articles = await p
+        .locator(".entry a")
+        .evaluateAll((entries) =>
+          entries.map((a) => a.getAttribute("href").replace(/\.html$/, "")),
+        );
+      assert.equal(articles.length, 8);
+      assert.equal(new Set(articles).size, articles.length);
+      routes.push(...articles);
+    } else if (!pages.includes(name)) {
+      assert.equal(await p.locator(".reading nav a").count(), 3);
+      assert.equal(await p.locator(".reading pre").count(), 1);
+      assert(await p.locator('.sources a[href^="https://"]').count());
+      assert(await p.locator(".next a").isVisible());
+    }
     const route = name + ".html";
     ids[route] = await p
       .locator("[id]")

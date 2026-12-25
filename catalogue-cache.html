@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What can two job applicants share? — Lakshya Agarwal</title><meta name="description" content="Fitting a ranking model on every request repeats work. EligiCore can reuse the job catalogue while evaluating each applicant independently.">
+<link rel="canonical" href="https://lakshya172.github.io/catalogue-cache.html"><meta name="theme-color" content="#040915">
+<meta property="og:title" content="What can two job applicants share? — Lakshya Agarwal"><meta property="og:description" content="Fitting a ranking model on every request repeats work. EligiCore can reuse the job catalogue while evaluating each applicant independently.">
+<meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/catalogue-cache.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>What can two job applicants share?</h1><p>Fitting a ranking model on every request repeats work. EligiCore can reuse the job catalogue while evaluating each applicant independently.</p><small>Lakshya Agarwal · Concurrency</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small><a href="#part-1">Draw the boundary around the jobs</a><a href="#part-2">Order is part of the input</a><a href="#part-3">Two misses at once</a></nav>
+<div><section id="part-1"><h2>Draw the boundary around the jobs</h2><p>Imagine two applicants looking at the same vacancies. The catalogue vocabulary and job vectors are identical for both requests. Their resumes, eligibility decisions and relevance scores can differ.</p><p>I cache the fitted catalogue in the service process. Each resume is transformed separately. Hard requirements still have their own evaluation path, so a close text match cannot waive a mandatory qualification.</p></section><section id="part-2"><h2>Order is part of the input</h2><p>Each matrix row corresponds to a particular job. If I treated the catalogue as an unordered set, a reordered response could associate the first row with the wrong vacancy.</p><p>The key includes the ordered matching inputs. A membership, ordering or matching-term change produces a different fingerprint. The older entry can stay in the bounded cache until eviction without answering the new request.</p><pre><code>Request 1   [A, B] → fit a catalogue
+Request 2   [A, B] → reuse the fit
+Request 3   [B, A] → different key</code></pre></section><section id="part-3"><h2>Two misses at once</h2><p>A lock guards lookup and eviction. Fitting runs outside the lock, so a slow first request for one catalogue does not block a lookup for another. Two simultaneous misses can still do the same fit twice.</p><p>I accepted occasional duplicate work because fitting the same inputs is deterministic. The test I care about compares the complete response before and after a cache hit, including job identities and verdicts. A faster answer attached to the wrong job would be a failure.</p></section>
+<section class="sources"><h2>Further reading</h2><div class="links"><a class="textlink" href="https://github.com/Lakshya172/eligicore/blob/7b164c2e8e47ea72f2e1a8754a039163f3807081/app/services/matching_engine.py">Matching engine <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172/eligicore/blob/7b164c2e8e47ea72f2e1a8754a039163f3807081/tests/test_corpus_cache.py">Cache tests <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html#eligicore">EligiCore case study <span aria-hidden="true">↗</span></a></div></section>
+<div class="next"><small>Next note</small><a class="textlink" href="review-fixtures.html">Why a clean report can hide a failed parse <span aria-hidden="true">↗</span></a></div></div>
+</div></article></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>
