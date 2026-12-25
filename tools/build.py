@@ -2,6 +2,7 @@
 from html import escape
 from pathlib import Path
 from projects import cases
+from journal import reports, studies
 from systems import feature, lab, stories
 
 root = Path(__file__).resolve().parents[1]
@@ -18,13 +19,13 @@ def link(label, url):
     return f'<a class="textlink" href="{escape(url)}">{label} {arrow}</a>'
 
 
-def render(page, desc, content):
+def render(page, desc, content, article_title=None):
     nav = ""
     for slug,label in pages.items():
-        current = ' aria-current="page"' if page == slug else ""
+        current = ' aria-current="page"' if (page == slug or (article_title and slug=="journal")) else ""
         nav += f'<a href="{slug}.html"{current}>{label}</a>'
     title = ("Lakshya Agarwal — Backend & Full-Stack Developer" if page=="index"
-             else pages[page]+" — Lakshya Agarwal").replace("&","&amp;")
+             else (article_title or pages[page])+" — Lakshya Agarwal").replace("&","&amp;")
     url = base + ("" if page=="index" else page+".html")
     desc = escape(desc)
     html = f"""<!doctype html>
@@ -33,7 +34,7 @@ def render(page, desc, content):
 <title>{title}</title><meta name="description" content="{desc}">
 <link rel="canonical" href="{url}"><meta name="theme-color" content="#040915">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
-<meta property="og:type" content="website"><meta property="og:url" content="{url}">
+<meta property="og:type" content="{'article' if article_title else 'website'}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{base}assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <noscript><style>header{{position:static}}.stage,.hero figure,.theme[hidden]{{display:none}}.bar nav{{display:flex!important}}.hero{{grid-template-columns:1fr}}</style></noscript>
 <script>try{{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}}catch{{}}</script>
@@ -110,6 +111,7 @@ def diagram(c):
 
 
 def case(i,c):
+    report = reports[c["id"]]
     links = link("GitHub",github+"/"+c["repo"])
     if "extra" in c:
         links += link(*c["extra"])
@@ -124,6 +126,8 @@ def case(i,c):
 <h4>Architecture · select a step</h4>{diagram(c)}
 {c.get("visual","")}<h4>Verification</h4><strong>{c['result']}</strong><p>{c['check']}</p>
 <h4>What I learned</h4><p>{c["lesson"]}</p>
+<div class="evidence"><small>Inside the implementation</small><h3>{report["question"]}</h3>
+<p>{report["detail"]}</p><div class="links">{link("Read the field note",report["slug"]+".html")}{link(*report["sources"][0])}</div></div>
 <p class="tags">{c['tags']}</p></div></section>"""
 
 
@@ -147,8 +151,11 @@ hero = f"""<section class="hero" id="intro"><div class="copy">
 <figcaption hidden><button aria-label="Pause animation" class="pause"></button><button aria-label="Previous form">←</button><output>01 / Trefoil</output><button aria-label="Next form">→</button></figcaption></figure></section>
 <section class="overview" aria-label="Engineering practice">{overview}</section>
 <section id="work"><div class="headline"><h2>Selected work<sup>04</sup></h2>{link("All case studies","work.html")}</div>{rows}</section>"""
+featured = reports["rinky"]
 render("index","Lakshya Agarwal builds backend systems and AI tools. Explore four engineering case studies, experience and resume.",
-       hero+'<div id="record">'+experience()+'</div>'+section("engineer","About me",'<p id="method">I study computer science at Lovely Professional University. My favorite debugging question is simple. What changed between a working request and a failing one?</p>'+link("More about me","about.html")))
+       hero+'<div id="record">'+experience()+'</div>'+section("engineer","About me",'<p id="method">I study computer science at Lovely Professional University. My favorite debugging question is simple. What changed between a working request and a failing one?</p>'+link("More about me","about.html"))+
+       section("reading","From the journal",item(featured["title"],featured["intro"],featured["topic"])+
+               '<div class="links">'+link("Read the field note",featured["slug"]+".html")+link("Explore all notes","journal.html")+"</div>"))
 archive = section("archive","Earlier work",
     '<div id="attendance">'+item("Facial Attendance System","An early local prototype using OpenCV, scikit-learn and CSV check-ins. "+link("Repository",github+"/Attendence-System"))+'</div>'+
     '<div id="adityanet">'+item("AdityaNet","Contributor to the Astro interface and verification checks for Aditya-L1 research data.")+'</div>'+
@@ -161,6 +168,7 @@ render("about","Lakshya Agarwal’s background, experience, education and engine
        '<div id="profile">'+heading("About me","How I build software","I’m a computer science student from Kanpur. I work on backend systems and the parts of AI applications that decide what software is allowed to do.")+'</div>'+
        section("interests","How I work",item("Start with a failing case","A store outage taught me to distinguish database memory from network payload. Measuring both made the right fix much clearer.")+
                item("Test the boundary","In PratiBimb, the page can change while a model is deciding where to click. I focus on the gap between permission and action, especially when tasks run concurrently.")+
+               item("Compare the same input","When browser and Python results disagree, I compare the intermediate values before changing the model. A half-pixel rounding case in PratiBimb is a good example. "+link("Follow the investigation","half-pixel.html"))+
                item("Learn from the fix","I like backend work because a small change to a query or cache can affect every request. I turn failures into regression tests and keep notes on the trade-offs. "+link("Read my journal","journal.html"))+
                item("Where I’m headed","I’m interested in backend and full-stack roles where I can own a feature through deployment, investigate production issues and build AI tools that keep sensitive data local."))+
        experience()+expertise+education+awards)
@@ -168,12 +176,44 @@ render("resume","Read or download Lakshya Agarwal’s resume, including experien
        '<div id="target">'+heading("Resume","Lakshya Agarwal","Backend &amp; full-stack developer · Kanpur, India")+
        f'<div class="actions"><a class="btn primary" href="{pdf}" download>Download PDF ↓</a>{link("Open PDF",pdf)}</div><div class="links">{link(email,"mailto:"+email)}{link("+91 9557505737","tel:+919557505737")}{link("GitHub",github)}{link("LinkedIn",linkedin)}</div></div>'+
        experience()+section("projects","Projects","".join(item(c["name"],c["summary"]+" "+c["check"]+" "+link("Case study","work.html#"+c["id"]),c["date"]) for c in cases[:2]))+expertise+awards+education)
-notes=[
-    ("Raft elections in Rust","A follower starts an election when its timer expires. Randomizing the timeout makes split votes less likely. After a crash, a node must still remember its term and vote so it cannot vote twice in one term."),
-    ("B-trees and LSM-trees","A B-tree updates pages in place. An LSM-tree batches writes into sorted runs. That shifts some work to compaction, where merging repeated versions of a key can multiply the number of bytes written."),
-    ("Node.js under load","Many concurrent requests can hold large objects alive at once. I’d compare heap growth after collection with event-loop delay and tail latency before changing the heap limit."),
-    ("gRPC and REST","To isolate serialization costs, compare the same payload over reused connections. Then include client generation, browser support and debugging in the decision. A faster encoder alone says little about end-to-end latency."),
-]
-render("journal","Learning notes on Raft, databases, concurrency and API design.",
-       heading("Learning journal","Field notes","Short explanations of systems concepts I’m studying.")+
-       section("notes","Systems","".join(item(*n,f"Note 0{i}") for i,n in enumerate(notes,1))))
+
+def entry_list(notes):
+    entries = []
+    for n in notes:
+        entries.append(f"""<article class="entry"><a href="{n['slug']}.html">
+<small>{n['topic']}</small><h3>{n['title']} {arrow}</h3><p>{n['intro']}</p></a></article>""")
+    return "".join(entries)
+
+
+def article(n, following, project):
+    toc, body = [], []
+    for number, (subtitle, *paragraphs) in enumerate(n["sections"], 1):
+        anchor = f"part-{number}"
+        toc.append(f'<a href="#{anchor}">{subtitle}</a>')
+        example = f'<pre><code>{escape(n["example"])}</code></pre>' if number == 2 else ""
+        text = "".join(f"<p>{paragraph}</p>" for paragraph in paragraphs)
+        body.append(f'<section id="{anchor}"><h2>{subtitle}</h2>{text}{example}</section>')
+    related = list(n["sources"])
+    if project:
+        related.append((project["name"]+" case study", "work.html#"+project["id"]))
+    return f"""<article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>{n['title']}</h1><p>{n['intro']}</p><small>Lakshya Agarwal · {n['topic']}</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small>{"".join(toc)}</nav>
+<div>{"".join(body)}
+<section class="sources"><h2>Further reading</h2><div class="links">{"".join(link(*source) for source in related)}</div></section>
+<div class="next"><small>Next note</small>{link(following["title"],following["slug"]+".html")}</div></div>
+</div></article>"""
+
+
+render("journal","Engineering notes on production debugging, browser inference, concurrency, databases and API design.",
+       heading("Engineering journal","Field notes","Four investigations from my projects and four systems questions I’m studying. Each note follows one example through the code or a proposed experiment.")+
+       '<nav class="jump" aria-label="Journal sections"><a href="#reports">Project notes ↓</a><a href="#notes">Systems studies ↓</a></nav>'+
+       section("reports","Project notes",entry_list(reports.values()))+
+       section("notes","Systems studies",entry_list(studies)))
+
+all_notes = [*reports.values(), *studies]
+projects_by_slug = {reports[c["id"]]["slug"]: c for c in cases}
+for index, note in enumerate(all_notes):
+    following = all_notes[(index + 1) % len(all_notes)]
+    render(note["slug"],note["intro"],article(note,following,projects_by_slug.get(note["slug"])),note["title"])

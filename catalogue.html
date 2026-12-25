@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two fixes for a 53 MB catalogue — Lakshya Agarwal</title><meta name="description" content="A jewellery store stopped listing products. One fix got the query working again. The other cut 46.4 MB from the response.">
+<link rel="canonical" href="https://lakshya172.github.io/catalogue.html"><meta name="theme-color" content="#040915">
+<meta property="og:title" content="Two fixes for a 53 MB catalogue — Lakshya Agarwal"><meta property="og:description" content="A jewellery store stopped listing products. One fix got the query working again. The other cut 46.4 MB from the response.">
+<meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/catalogue.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>Two fixes for a 53 MB catalogue</h1><p>A jewellery store stopped listing products. One fix got the query working again. The other cut 46.4 MB from the response.</p><small>Lakshya Agarwal · Production debugging</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small><a href="#part-1">The query failed before the browser saw a byte</a><a href="#part-2">Follow one image</a><a href="#part-3">Keep the units honest</a></nav>
+<div><section id="part-1"><h2>The query failed before the browser saw a byte</h2><p>The store displays the newest products first. When the listing went down, the important clue was a database error about a 32 MB in-memory sort. The server had to put the matching documents in order before it could return the catalogue.</p><p>I added a descending index on createdAt. For the newest-first query, MongoDB can walk the index in order. A future filter can change the query plan, so I’d check the filtered and unfiltered paths separately.</p></section><section id="part-2"><h2>Follow one image</h2><p>A product can have a primary photo, several gallery images and a video. Those media values live in the document as data URLs. The catalogue only displays the primary photo, but the original response also carried media for the detail view.</p><p>I changed the list query to omit the gallery and video. Opening one product still retrieves the complete record. That gave me a concrete regression check. Browse a collection, open a product with several photos, then make sure its gallery is intact.</p><pre><code>53 MB − 6.6 MB = 46.4 MB saved
+46.4 ÷ 53 ≈ 87.5% smaller</code></pre></section><section id="part-3"><h2>Keep the units honest</h2><p>The 32 MB figure describes working memory during the sort. The 53 MB figure describes a response. The two numbers come from different stages of a request, so subtracting one from the other would tell me nothing useful.</p><p>The comparable list responses measured 53 MB and 6.6 MB. I can report the reduction in bytes. To report a speedup, I’d also need repeated timings with the same products, network conditions and cache state.</p></section>
+<section class="sources"><h2>Further reading</h2><div class="links"><a class="textlink" href="https://github.com/Lakshya172/rinky-commerce-engine/blob/3dc371972b2fc34c02377e87c5aa9d38a67554a9/routes/products.js">Product routes <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172/rinky-commerce-engine/blob/3dc371972b2fc34c02377e87c5aa9d38a67554a9/models/Product.js">Product index <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html#rinky">Rinky Jewellers case study <span aria-hidden="true">↗</span></a></div></section>
+<div class="next"><small>Next note</small><a class="textlink" href="half-pixel.html">The half pixel that changed a model input <span aria-hidden="true">↗</span></a></div></div>
+</div></article></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>

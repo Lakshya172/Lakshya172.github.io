@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="preload" href="assets/css/site.css" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a Raft voter has to remember — Lakshya Agarwal</title><meta name="description" content="A server grants a vote, crashes and restarts. Which two pieces of state keep it from helping elect two leaders in the same term?">
+<link rel="canonical" href="https://lakshya172.github.io/raft-elections.html"><meta name="theme-color" content="#040915">
+<meta property="og:title" content="What a Raft voter has to remember — Lakshya Agarwal"><meta property="og:description" content="A server grants a vote, crashes and restarts. Which two pieces of state keep it from helping elect two leaders in the same term?">
+<meta property="og:type" content="article"><meta property="og:url" content="https://lakshya172.github.io/raft-elections.html">
+<meta property="og:image" content="https://lakshya172.github.io/assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<noscript><style>header{position:static}.stage,.hero figure,.theme[hidden]{display:none}.bar nav{display:flex!important}.hero{grid-template-columns:1fr}</style></noscript>
+<script>try{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="material" aria-hidden="true"><div><i></i><b></b></div></div>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="Lakshya Agarwal home"><img src="assets/mark.svg" width="46" height="36" alt=""><span>Lakshya Agarwal</span></a>
+<nav id="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="work.html">Work</a><a href="about.html">About</a><a href="journal.html" aria-current="page">Journal</a><a href="resume.html">Resume</a></nav>
+<div class="tools"><button hidden class="still" aria-label="Pause background" aria-pressed="false"></button><button hidden class="theme" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M20.7 14a9 9 0 0 1-10.8-10.7A8.5 8.5 0 0 0 20.7 14Z"/></svg></button>
+<a class="btn small" href="#contact">Contact <span aria-hidden="true">↗</span></a></div>
+<button id="menu" hidden aria-controls="nav-links" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main" class="wrap"><article class="story">
+<div class="lead"><a class="label" href="journal.html">← Journal</a>
+<h1>What a Raft voter has to remember</h1><p>A server grants a vote, crashes and restarts. Which two pieces of state keep it from helping elect two leaders in the same term?</p><small>Lakshya Agarwal · Distributed systems</small></div>
+<div class="reading"><nav aria-label="In this note"><small>In this note</small><a href="#part-1">A three-server thought experiment</a><a href="#part-2">An ordering constraint in Rust</a><a href="#part-3">Where timing helps</a></nav>
+<div><section id="part-1"><h2>A three-server thought experiment</h2><p>Imagine servers A, B and C in term 7. A votes for itself and receives a vote from B. That gives A the two votes it needs. Now B crashes and C asks it for a vote in the same term.</p><p>If B has forgotten the first vote, it might also help C reach a majority. The two winning groups overlap at B. That overlap protects the election only if B remembers what it already did.</p></section><section id="part-2"><h2>An ordering constraint in Rust</h2><p>In a Rust implementation, I’d make the storage boundary explicit in the vote handler. Check the term and the candidate’s log, update currentTerm and votedFor as required, persist the state, then send a positive reply.</p><p>The critical test would interrupt the handler between the write and the reply. After a restart, a repeat request from A can receive the same answer. A request from C for term 7 must be denied.</p><pre><code>Term 7   A + B → majority
+Restart  B reads its vote for A
+Term 7   C asks B → denied</code></pre></section><section id="part-3"><h2>Where timing helps</h2><p>If followers time out together, each may nominate itself and split the vote. Randomized election timeouts make a repeat collision less likely in the next term.</p><p>I’d test the two properties separately. Force an exact tie to exercise another election. Then inject a restart to check that timing can never erase a vote already granted.</p></section>
+<section class="sources"><h2>Further reading</h2><div class="links"><a class="textlink" href="https://raft.github.io/raft.pdf">Raft paper · Figure 2 and §5.2 <span aria-hidden="true">↗</span></a></div></section>
+<div class="next"><small>Next note</small><a class="textlink" href="storage-layout.html">B-trees and LSM-trees under repeated writes <span aria-hidden="true">↗</span></a></div></div>
+</div></article></main>
+<footer id="contact"><div class="wrap" id="reach">
+<div class="label">Contact</div><h2>Let’s talk<span>.</span></h2><p>Get in touch about a software role, a project or a technical question.</p>
+<div class="links"><a class="textlink" href="mailto:agarwallakshya172@gmail.com">agarwallakshya172@gmail.com <span aria-hidden="true">↗</span></a><a class="textlink" href="https://github.com/Lakshya172">GitHub <span aria-hidden="true">↗</span></a><a class="textlink" href="https://www.linkedin.com/in/lakshyaagarwal17/">LinkedIn <span aria-hidden="true">↗</span></a><a class="textlink" href="assets/files/lakshya-agarwal-resume.pdf" download>Download Resume ↓</a></div>
+<nav aria-label="Explore" class="links"><a class="textlink" href="index.html">Home <span aria-hidden="true">↗</span></a><a class="textlink" href="work.html">Work <span aria-hidden="true">↗</span></a><a class="textlink" href="about.html">About <span aria-hidden="true">↗</span></a><a class="textlink" href="journal.html">Journal <span aria-hidden="true">↗</span></a><a class="textlink" href="resume.html">Resume <span aria-hidden="true">↗</span></a></nav><div class="bottom">© Lakshya Agarwal <a href="#main">Back to top ↑</a></div>
+</div></footer></body></html>

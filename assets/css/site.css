@@ -393,7 +393,7 @@ footer h2 {
   color: var(--dim);
 }
 .jump {
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding: 12px 5px 24px;
   white-space: nowrap;
   font-size: 15px;
@@ -1157,10 +1157,14 @@ footer {
   font-weight: 550;
   letter-spacing: -0.055em;
 }
-#notes article {
-  padding-block: 32px;
+.entry a {
+  display: block;
 }
-#notes h3 {
+.entry h3 span {
+  color: var(--accent);
+  font-size: 0.72em;
+}
+.entry h3 {
   font-size: clamp(24px, 2.6vw, 42px);
 }
 @media (min-width: 1000px) {
@@ -1735,6 +1739,7 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   #education {
     --reserve: 320px;
   }
+  #reports,
   #notes {
     --reserve: 1100px;
   }
@@ -1768,6 +1773,7 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
     #education {
       --reserve: 390px;
     }
+    #reports,
     #notes {
       --reserve: 1280px;
     }
@@ -1779,4 +1785,93 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
 
 .distant :is(a, summary, .flow, .lab svg [class]) {
   transition: none;
+}
+
+/* Project notes and long-form reading */
+.story .label {
+  width: fit-content;
+}
+.story .label:before {
+  content: none;
+}
+.story .lead h1 {
+  font-size: clamp(36px, 5.5vw, 86px);
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.story .lead p {
+  max-width: 54ch;
+}
+.story .lead small {
+  margin: 28px 0 0;
+}
+.reading {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  gap: 8%;
+  padding-block: clamp(36px, 5vw, 76px);
+  border-top: 1px solid var(--line);
+}
+.reading nav {
+  align-self: start;
+  position: sticky;
+  top: 118px;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  font-size: 16px;
+  max-width: 30ch;
+}
+.reading > div {
+  max-width: 65ch;
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.75;
+}
+.reading h2 {
+  font-size: clamp(27px, 2.4vw, 40px);
+  letter-spacing: -0.04em;
+  margin-bottom: 20px;
+}
+.reading p + p {
+  margin-top: 1em;
+}
+.reading section + section {
+  margin-top: clamp(42px, 5vw, 72px);
+}
+.reading pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+  padding: clamp(14px, 2vw, 28px);
+  margin: 28px 0 0;
+}
+.reading code {
+  font: var(--mono);
+  font-size: clamp(13px, 1.1vw, 16px);
+  line-height: 1.8;
+}
+.next,
+.evidence {
+  border-top: 1px solid var(--line);
+  margin-top: 42px;
+  padding-top: 32px;
+}
+.next a {
+  font-size: clamp(20px, 1.7vw, 28px);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+@media (max-width: 880px) {
+  .reading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .reading nav {
+    position: static;
+    max-width: none;
+  }
+  .reading nav small {
+    margin-bottom: 0;
+  }
 }

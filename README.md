@@ -1,7 +1,7 @@
 # Lakshya Agarwal · Engineering portfolio
 
 [Public site](https://lakshya172.github.io/) · GitHub Pages serves the root of main.
-The five HTML files are committed build output. GitHub Pages needs no npm or Python environment.
+The five main pages and eight Journal articles are committed build output. GitHub Pages needs no npm or Python environment.
 
 ## Development
 
@@ -23,7 +23,8 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 ## Architecture and content
 
 - tools/build.py renders navigation, home, work, about, journal, resume and footer from shared Python functions. tools/projects.py supplies the case data. Edit those files before rebuilding. Content strings are trusted authored HTML.
-- Four case studies include a problem, role, architecture steps, verification and source links. Each step uses native details and summary. The work archive keeps attendance, adityanet and astra fragment URLs. The old journal topics are short notes.
+- Four case studies include a problem, role, architecture steps, verification and source links. Each step uses native details and summary. The work archive keeps attendance, adityanet and astra fragment URLs.
+- tools/journal.py holds the project notes and systems studies. The project keys match the Work section IDs. Each article slug becomes a public HTML filename. Keep existing slugs stable when editing an entry. The browser suite discovers the article URLs from the Journal index.
 - Resume content and metrics follow the owner-selected TrackMyTech document. The PDF is published at assets/files/lakshya-agarwal-resume.pdf. Replace that asset and review skills, experience, dates, contact details and case metrics together when updating it.
 - [Cartograph PR](https://github.com/Rexy-5097/cartograph/pull/291) describes the CI work. [PratiBimb experiment](https://github.com/Lakshya172/pratibimb/commit/7ebe99f011aadccc0068dba6795c0fc332700660) covers browser memory. [EligiCore](https://github.com/Lakshya172/eligicore) and [Rinky](https://github.com/Lakshya172/rinky-commerce-engine) provide additional implementation context.
 - assets/css/site.css defines tokens, responsive layouts and native scrolling. Manrope and IBM Plex Mono are local Latin WOFF2 subsets with licenses in assets/fonts. Shared assets use normal HTTP caching under the Pages cache policy.
