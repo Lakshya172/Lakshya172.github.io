@@ -219,6 +219,70 @@ try {
       );
     }
   }
+  // Check before the first click, since automation can scroll clipped buttons into view.
+  const laptop = await browser.newPage();
+  for (const [width, height] of [
+    [1536, 825],
+    [1440, 770],
+    [1366, 645],
+    [1280, 720],
+    [1024, 600],
+  ]) {
+    await laptop.setViewportSize({ width, height });
+    await laptop.goto(base + "index.html");
+    await laptop.locator(".explore").waitFor({ timeout: 5000 });
+    await laptop.evaluate(() => document.fonts.ready);
+    for (const selector of [".pause", ".explore"]) {
+      const box = await laptop.locator(selector).boundingBox();
+      assert(
+        box && box.y >= 0 && box.y + box.height <= height - 20,
+        selector + " clipped on first load at " + width + "x" + height,
+      );
+    }
+    assert.equal(await laptop.evaluate(() => scrollY), 0);
+  }
+  await laptop.close();
+  console.log("First-load hero controls passed");
+  // A returning visitor can have the old particle scripts in a fresh cache.
+  // Simulate stale, unversioned URLs while allowing the new build through.
+  const revisit = await browser.newPage({
+    viewport: { width: 1580, height: 855 },
+  });
+  await revisit.addInitScript(() =>
+    localStorage.setItem("portfolio-theme", "light"),
+  );
+  await revisit.route(
+    /\/assets\/(?:js\/(?:site|sculpture|core-worker)\.js|css\/site\.css)$/,
+    (route) =>
+      route.fulfill({ contentType: "text/plain", body: "stale asset" }),
+  );
+  await revisit.goto(base + "index.html");
+  for (let visit = 0; visit < 2; visit++) {
+    if (visit) await revisit.reload();
+    await revisit
+      .locator(".stage[data-quality] canvas")
+      .waitFor({ timeout: 5000 });
+    const version = await revisit.evaluate(
+      () => new URL(document.querySelector("script[type=module]").src).search,
+    );
+    assert.match(version, /^\?v=[a-f0-9]+$/);
+    assert.equal(
+      await revisit.locator("link[rel=stylesheet]").getAttribute("href"),
+      "assets/css/site.css" + version,
+    );
+    assert.equal(
+      await revisit.locator("html").getAttribute("data-theme"),
+      "light",
+    );
+    assert.notEqual(
+      await revisit.locator(".stage").getAttribute("data-quality"),
+      "fallback",
+    );
+    await revisit.locator(".explore").click();
+    await revisit.locator("figure[data-ready]").waitFor({ timeout: 4000 });
+  }
+  await revisit.close();
+  console.log("Cached hero regression passed");
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {
     window.Worker = undefined;
@@ -227,13 +291,27 @@ try {
   await p.mouse.move(870, 450);
   const canvas = p.locator("canvas");
   await canvas.waitFor({ timeout: 5000 });
-  await p.getByRole("button", { name: "Next form" }).click();
-  assert.match(await p.locator("output").innerText(), /Orbit/i);
+  const toggle = p.locator(".explore");
+  const ready = p.locator("figure[data-ready]");
+  await toggle.focus();
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(310);
+  await p.keyboard.press("Space");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  await p.waitForTimeout(450);
+  await p.locator(".stage").click();
+  await ready.waitFor();
+  assert.equal(await p.locator(".layers button").count(), 5);
+  await p.locator(".layers button").nth(2).click();
+  assert.match(await p.locator(".explanation").innerText(), /database/);
+  await p.keyboard.press("Escape");
+  assert(await toggle.evaluate((el) => el === document.activeElement));
+  await p.waitForTimeout(1250);
   const perf = await p.evaluate(async () => {
     const gl = document.querySelector("canvas").getContext("webgl2");
     let draws = 0;
-    const draw = gl.drawArrays.bind(gl);
-    gl.drawArrays = (...args) => {
+    const draw = gl.drawElementsInstanced.bind(gl);
+    gl.drawElementsInstanced = (...args) => {
       draws++;
       draw(...args);
     };
@@ -265,17 +343,42 @@ try {
   assert.equal(perf.idleDraws, 0);
   assert(perf.draws > 0);
   await p.click(".pause");
-  for (const form of ["Interlock", "Helix", "Trefoil"]) {
-    await p.getByRole("button", { name: "Next form" }).click();
-    await p.waitForTimeout(1150);
-    assert((await p.locator("output").textContent()).includes(form));
-    await p
-      .locator("figure")
-      .screenshot({ path: "artifacts/" + form + ".png" });
+
+  await toggle.click();
+  await ready.waitFor();
+  const layer = p.locator('.layers button[aria-pressed="true"]');
+  await p.locator(".layers button").nth(3).click();
+  assert.equal(await layer.innerText(), "Execution");
+  await p.locator("figure").screenshot({ path: "artifacts/core.png" });
+  for (let index = 1; index <= 4; index++) {
+    await p.locator("#workflow select").selectOption({ index });
+    await p.locator(".layers button").last().click();
+    assert.equal(await layer.count(), 1);
+    assert((await p.locator(".explanation").innerText()).length > 15);
   }
+  // Keep access to the original canvas while the 2D projection replaces it.
+  const direct = await canvas.elementHandle();
+  const loss = await direct.evaluateHandle((el) =>
+    el.getContext("webgl2").getExtension("WEBGL_lose_context"),
+  );
+  await loss.evaluate((ext) => ext.loseContext());
+  await p
+    .locator('[data-quality="fallback"] canvas')
+    .waitFor({ timeout: 4000 });
+  await p.locator(".layers button").first().click();
+  await p.waitForTimeout(200);
+  await loss.evaluate((ext) => ext.restoreContext());
+  await p
+    .locator('.stage:not([data-quality="fallback"]) canvas')
+    .waitFor({ timeout: 4000 });
+  assert.equal(await layer.innerText(), "Request");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.locator(".pause").waitFor({ state: "hidden", timeout: 3500 });
   assert(await canvas.isVisible());
+  await p.locator(".run").click();
+  assert.equal(await layer.innerText(), "REST API");
+  await p.keyboard.press("Escape");
+  assert(await p.locator("#workflow").isHidden());
   await p.click('a[href="#work"]');
   await shot("selected");
   await p.click('a[href="work.html#eligicore"]');
@@ -305,6 +408,10 @@ try {
     .locator('[data-quality="fallback"] canvas')
     .waitFor({ timeout: 4000 });
   await noGpu.screenshot({ path: "artifacts/fallback.png" });
+  await noGpu.locator(".explore").click();
+  await noGpu.locator("figure[data-ready]").waitFor();
+  await noGpu.locator(".layers button").last().click();
+  assert.match(await noGpu.locator(".explanation").innerText(), /permissions/);
   assert.deepEqual(errors, []);
   console.log("Links, graphics and fallback checks passed");
 } finally {

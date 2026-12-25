@@ -29,11 +29,28 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 - [Cartograph PR](https://github.com/Rexy-5097/cartograph/pull/291) describes the CI work. [PratiBimb experiment](https://github.com/Lakshya172/pratibimb/commit/7ebe99f011aadccc0068dba6795c0fc332700660) covers browser memory. [EligiCore](https://github.com/Lakshya172/eligicore) and [Rinky](https://github.com/Lakshya172/rinky-commerce-engine) provide additional implementation context.
 - assets/css/site.css defines tokens, responsive layouts and native scrolling. Manrope and IBM Plex Mono are local Latin WOFF2 subsets with licenses in assets/fonts. Shared assets use normal HTTP caching under the Pages cache policy.
 - assets/js/site.js handles navigation, theme persistence and lazy loading. The inline theme check in the shared head runs before paint. The dark palette is the default. The switch stores an explicit choice locally where storage is available.
-- assets/js/sculpture.js owns one requestAnimationFrame scheduler. A visible hero animates until paused, hidden or offscreen. Reduced motion draws on demand. Arrow controls select one of four forms. Pointer movement tilts the camera, drag rotates the formation and scroll changes the pose. A procedural 2D stream renderer covers missing WebGL and context loss. Without JavaScript, the hero graphic is omitted and navigation stays accessible.
-- assets/js/particles.js generates each point from its vertex ID, a low-discrepancy sequence and a moving parametric path. Four form weights, pointer data, time and palette are uniforms. One POINTS call draws the frame without geometry uploads or post-processing. assets/js/particle-worker.js owns WebGL 2 when OffscreenCanvas is available. Only one frame can be outstanding. Direct WebGL covers browsers without offscreen support. Page teardown terminates the worker and releases listeners and rendering resources.
-- Ultra, high, balanced and low use 58,000 / 36,000 / 18,000 / 8,000 points capped at 1150 / 880 / 640 / 420 pixels per side. Start at high or below according to cores and pointer type. Balanced and low skip extra shader noise. Two slow 1.1-second windows trigger a downgrade with a three-second cooldown. Seven fast windows allow an upgrade with a five-second cooldown. Sustained intervals above 42 ms at low quality can switch to 2D.
+- Quantum Core is a simulated software workflow. Tap the gyroscope or use Explore Quantum Core to separate the rings. Select a stage to inspect it, choose another example, or use Run to replay. Close, Escape and a second tap return to the assembled pose. Reduced motion and pause both allow manual steps. Drag rotates the assembled model. Vertical touch gestures scroll the document.
+- assets/js/sculpture.js owns the timeline, input and one visibility-aware scheduler. assets/js/workflow.js contains illustrative steps for the general request and four projects in tools/projects.py order. No requests leave the browser to run a simulation.
+- assets/js/gimbal.js produces indexed meshes and instance placements at initialization and quality changes. assets/js/core.js draws the gimbals, rotor, pinions, processor and signals with one WebGL 2 program. The Canvas 2D projection shares its pose and stage timing.
+- assets/js/core-worker.js renders in an OffscreenCanvas where available, with one frame in flight. Direct WebGL is the alternate path. Context loss switches to the 2D view until restoration. Offscreen and hidden pages stop submitting frames. Teardown releases the worker or the direct renderer and listeners.
+- Low, balanced, high and ultra use 40, 64, 96 and 128 radial segments. Pixel density is capped at 1.5 and resolution has a per-tier ceiling. Sustained slow frames lower quality before switching to the canvas projection. Recovery requires a longer fast interval.
 - assets/preview.jpg is only for social metadata. No image or video supplies the visible sculpture.
-- The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, form changes, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
+- The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, stage selection, reversal, context restoration, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
+
+## Quantum Core verification
+
+Chrome on Windows, loopback HTTP, a 1.5 second warm-up and 5.2 second sampling windows. The baseline was the particle renderer on the merged Journal branch. The interactive window includes opening the assembly and closing it during the simulated request.
+
+| Chrome viewport | Baseline idle | Core idle | Core interactive | Interactive p95 submission interval |
+| --- | ---: | ---: | ---: | ---: |
+| 1366 × 768 | 60.0/s | 60.0/s | 60.0/s | 17.8 ms |
+| 390 × 844 with touch emulation | 60.0/s | 59.9/s | 57.6/s | 20.2 ms |
+
+These are worker submissions. Displayed frames depend on the GPU and compositor. The mobile scheduler deliberately yields time for touch and scrolling. Peak sampled click durations were 56 ms and 32 ms respectively. The desktop run recorded one 73 ms startup task. Neither run recorded a long task during interaction.
+
+A separate stress check with 4× CPU throttling, two reported cores, mobile touch and the regression suite running concurrently reached 184 ms for a click and 69 ms for an interaction task. It also recorded two startup tasks of 235 ms and 88 ms. These local runs cannot establish field INP, battery usage or sustained performance. Safari, physical phones and Mac hardware remain unverified.
+
+The Edge touch check exercised native swiping, interrupted reassembly, dark and light accessibility scans, project selection and offscreen suspension. The Chrome suite also checks direct WebGL context restoration and the 2D fallback. To reproduce the interactive path, open the model, let the five stages run, select a stage manually, change the example and press Escape during a transition.
 
 ## V4 surface and engineering diagrams
 

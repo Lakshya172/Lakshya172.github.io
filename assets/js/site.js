@@ -135,11 +135,13 @@ if (stage instanceof HTMLElement) {
   const load = async () => {
     const current = ++revision;
     try {
-      const { mount } = await import("./sculpture.js");
+      const version = new URL(import.meta.url).search;
+      /** @type {typeof import("./sculpture.js")} */
+      const { mount } = await import("./sculpture.js" + version);
       if (current === revision)
         release = mount(stage, motion, () => scrollOffset);
-    } catch {
-      /* Navigation and page content are independent of graphics. */
+    } catch (error) {
+      console.warn("Quantum Core could not load", error);
     }
   };
   const init = () => {
