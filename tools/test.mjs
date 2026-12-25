@@ -219,6 +219,30 @@ try {
       );
     }
   }
+  // Check before the first click, since automation can scroll clipped buttons into view.
+  const laptop = await browser.newPage();
+  for (const [width, height] of [
+    [1536, 825],
+    [1440, 770],
+    [1366, 645],
+    [1280, 720],
+    [1024, 600],
+  ]) {
+    await laptop.setViewportSize({ width, height });
+    await laptop.goto(base + "index.html");
+    await laptop.locator(".explore").waitFor({ timeout: 5000 });
+    await laptop.evaluate(() => document.fonts.ready);
+    for (const selector of [".pause", ".explore"]) {
+      const box = await laptop.locator(selector).boundingBox();
+      assert(
+        box && box.y >= 0 && box.y + box.height <= height - 20,
+        selector + " clipped on first load at " + width + "x" + height,
+      );
+    }
+    assert.equal(await laptop.evaluate(() => scrollY), 0);
+  }
+  await laptop.close();
+  console.log("First-load hero controls passed");
   // A returning visitor can have the old particle scripts in a fresh cache.
   // Simulate stale, unversioned URLs while allowing the new build through.
   const revisit = await browser.newPage({
