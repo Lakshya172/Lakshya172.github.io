@@ -1,4 +1,7 @@
 const root = document.documentElement;
+// Share one scroll sample with the material. Reading scrollY from rAF can
+// flush style changes made by other callbacks in the same frame.
+let scrollOffset = 0;
 const theme = document.querySelector(".theme");
 function applyTheme(light = false) {
   root.dataset.theme = light ? "light" : "dark";
@@ -11,6 +14,37 @@ function applyTheme(light = false) {
 if (theme instanceof HTMLButtonElement) {
   theme.hidden = false;
   applyTheme(root.dataset.theme === "light");
+  // A cold mobile theme switch would otherwise decode the second matte
+  // while handling the first tap. Never wait for it or fetch on Save-Data.
+  const connection = "connection" in navigator ? navigator.connection : null;
+  const saveData =
+    connection &&
+    typeof connection === "object" &&
+    "saveData" in connection &&
+    connection.saveData;
+  if (
+    !saveData &&
+    "requestIdleCallback" in window &&
+    matchMedia("(max-width:740px)").matches
+  ) {
+    window.addEventListener(
+      "load",
+      () => {
+        requestIdleCallback(() => {
+          const image = new Image();
+          image.fetchPriority = "low";
+          image.src =
+            root.dataset.theme === "light"
+              ? "assets/matte/slate.webp"
+              : "assets/matte/mist.webp";
+          void image.decode().catch(() => {
+            /* CSS retries on demand. */
+          });
+        });
+      },
+      { once: true },
+    );
+  }
   theme.onclick = () => {
     applyTheme(root.dataset.theme !== "light");
     try {
@@ -19,7 +53,8 @@ if (theme instanceof HTMLButtonElement) {
       /* storage may be disabled */
     }
   };
-  window.addEventListener("pageshow", () => {
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
     try {
       applyTheme(localStorage.getItem("portfolio-theme") === "light");
     } catch {
@@ -35,14 +70,38 @@ if (menu instanceof HTMLButtonElement && nav) {
       menu.setAttribute("aria-expanded", "false");
   };
   const query = matchMedia("(max-width:740px)");
-  function resizeMenu() {
+  const header = document.querySelector("header");
+  let compact = false;
+  // Hysteresis keeps bounce at the top from toggling the menu repeatedly.
+  function syncHeader(force = false) {
+    const next = scrollOffset > (compact ? 16 : 60);
+    if (next === compact && !force) return;
+    compact = next;
+    const collapsed = compact || query.matches;
+    if (!collapsed) close();
+    header?.classList.toggle("compact", compact);
     if (menu instanceof HTMLButtonElement) {
-      menu.hidden = !query.matches;
-      close();
+      menu.hidden = !collapsed;
+      if (
+        compact &&
+        nav?.contains(document.activeElement) &&
+        menu.getAttribute("aria-expanded") !== "true"
+      )
+        menu.focus({ preventScroll: true });
     }
   }
-  resizeMenu();
-  query.addEventListener("change", resizeMenu);
+  query.addEventListener("change", () => syncHeader(true));
+  const onScroll = () => {
+    scrollOffset = scrollY;
+    syncHeader();
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  // Initial fragment and history scrolling emit scroll events. Reading scrollY
+  // from the first pageshow would force layout before fonts have settled.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) onScroll();
+  });
+  if (query.matches) menu.hidden = false;
   menu.onclick = (event) => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
@@ -56,7 +115,7 @@ if (menu instanceof HTMLButtonElement && nav) {
     }
   });
   document.addEventListener("click", (e) => {
-    if (query.matches && e.target !== menu) close();
+    if (e.target !== menu) close();
   });
   nav.addEventListener("focusout", (e) => {
     if (
@@ -69,35 +128,6 @@ if (menu instanceof HTMLButtonElement && nav) {
   });
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-// Keep the header's layout slot stable. Ignore small direction changes from touch jitter.
-const header = document.querySelector("header");
-if (header) {
-  let pivot = 0;
-  const reveal = () => {
-    header.classList.remove("away");
-    pivot = Math.max(0, scrollY);
-  };
-  window.addEventListener(
-    "scroll",
-    () => {
-      const top = Math.max(0, scrollY);
-      if (top <= 88 || top < pivot - 9) reveal();
-      else if (top > pivot + 12) {
-        pivot = top;
-        if (
-          menu?.getAttribute("aria-expanded") !== "true" &&
-          !header.matches(":has(:focus-visible)")
-        )
-          header.classList.add("away");
-      }
-    },
-    { passive: true },
-  );
-  header.addEventListener("focusin", reveal);
-  window.addEventListener("pageshow", (e) => {
-    if (e.persisted) reveal();
-  });
-}
 const stage = document.querySelector(".stage");
 if (stage instanceof HTMLElement) {
   let release = () => {},
@@ -106,7 +136,8 @@ if (stage instanceof HTMLElement) {
     const current = ++revision;
     try {
       const { mount } = await import("./sculpture.js");
-      if (current === revision) release = mount(stage);
+      if (current === revision)
+        release = mount(stage, motion, () => scrollOffset);
     } catch {
       /* Navigation and page content are independent of graphics. */
     }
@@ -162,6 +193,15 @@ if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
   }
 }
 
+const material = document.querySelector(".material");
+if (material instanceof HTMLElement) {
+  if (navigator.hardwareConcurrency <= 2) material.dataset.tier = "low";
+  else if (navigator.hardwareConcurrency <= 6)
+    material.dataset.tier = "balanced";
+  const suspend = () => material.classList.toggle("suspended", document.hidden);
+  document.addEventListener("visibilitychange", suspend);
+  suspend();
+}
 const stopSurface = document.querySelector(".still");
 const surfaceLayer = document.querySelector(".material > div");
 if (
@@ -181,9 +221,20 @@ if (
     x = 0,
     y = 0;
   const move = () => {
-    if (pending || motion.matches || root.classList.contains("quiet")) return;
+    if (
+      pending ||
+      motion.matches ||
+      document.hidden ||
+      root.classList.contains("quiet") ||
+      (material instanceof HTMLElement && material.dataset.tier === "fallback")
+    )
+      return;
     pending = requestAnimationFrame(() => {
-      const depth = -5 * Math.sin(scrollY / 1150);
+      const amplitude =
+        material instanceof HTMLElement && material.dataset.tier === "low"
+          ? 2
+          : 5;
+      const depth = -amplitude * Math.sin(scrollOffset / 1150);
       surfaceLayer.style.translate = x + "% " + (y + depth) + "%";
       pending = 0;
     });
@@ -225,4 +276,22 @@ if ("IntersectionObserver" in window && !motion.matches) {
   document
     .querySelectorAll(".feature > .lab,.case > div:last-child,.block > div")
     .forEach((node) => entrances.observe(node));
+}
+
+// Skipped descendants can otherwise start a stale theme transition when
+// first rendered. Restore their transitions just before they enter view.
+if (
+  "IntersectionObserver" in window &&
+  CSS.supports("content-visibility", "auto")
+) {
+  const proximity = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        entry.target.classList.toggle("distant", !entry.isIntersecting);
+    },
+    { rootMargin: "160px" },
+  );
+  document
+    .querySelectorAll(".feature,.case,.block,footer")
+    .forEach((section) => proximity.observe(section));
 }

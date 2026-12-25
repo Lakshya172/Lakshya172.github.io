@@ -51,15 +51,23 @@ function streams(surface) {
 }
 
 /** @param {HTMLElement} stage */
-export function mount(stage) {
+export function mount(
+  stage,
+  reduced = matchMedia("(prefers-reduced-motion: reduce)"),
+  getScrollOffset = () => scrollY,
+) {
   const controls = stage.nextElementSibling;
   if (!(controls instanceof HTMLElement)) return () => {};
   const [pause, prev, next] = controls.querySelectorAll("button");
   const label = controls.querySelector("output");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
   const mobile = matchMedia("(pointer:coarse)").matches;
   const cores = navigator.hardwareConcurrency || 4;
-  const ceiling = cores <= 2 ? 0 : mobile || cores <= 6 ? 1 : 3;
+  const memory = Number(
+    "deviceMemory" in navigator ? navigator.deviceMemory : 8,
+  );
+  const ceiling = cores <= 2 ? 0 : mobile || memory <= 4 || cores <= 6 ? 1 : 3;
+  const material = document.querySelector(".material");
   const events = new AbortController(),
     opts = { signal: events.signal };
   const canvas = document.createElement("canvas");
@@ -118,12 +126,13 @@ export function mount(stage) {
     elapsed = 0,
     slow = 0,
     fast = 0;
-  let width = 1,
+  let width = 0,
     cooldown = 0;
   let surface = backup;
   let renderer = streams(backup);
   function resize() {
-    width = Math.max(stage.clientWidth, 1);
+    if (!width || (worker && surface === backup && !surface.isConnected))
+      return;
     const scale = surface === backup ? 1 : [0.86, 1.1, 1.45, 1.75][state.level];
     const size = Math.max(
       1,
@@ -144,6 +153,8 @@ export function mount(stage) {
       surface === backup
         ? "fallback"
         : ["low", "balanced", "high", "ultra"][state.level];
+    if (material instanceof HTMLElement)
+      material.dataset.tier = stage.dataset.quality;
     invalidate();
   }
   function connect(forceFallback = false) {
@@ -221,7 +232,7 @@ export function mount(stage) {
   /** @param {number} now */
   function draw(now) {
     frame = 0;
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden || !width) return;
     const still = paused || reduced.matches;
     const delta = last ? now - last : 0;
     if (!still) frame = requestAnimationFrame(draw);
@@ -230,7 +241,9 @@ export function mount(stage) {
     const interval = 1000 / (interacting || surface === backup ? 30 : 60);
     if (surface === canvas && busy) return;
     if (!dirty && now < due - 1) return;
-    due = due && now - due < interval ? due + interval : now + interval;
+    // An early invalidation is a redraw, not a reason to skip the next frame.
+    if (!due || now - due >= interval) due = now + interval;
+    else if (now >= due - 1) due += interval;
     if (!still && !dirty && last >= interactingUntil) measure(delta);
     last = now;
     dirty = false;
@@ -242,8 +255,8 @@ export function mount(stage) {
     state.y += ((hover ? -ay * 0.35 : 0) - state.y) * ease;
     state.px = ax;
     state.py = ay;
-    state.spin +=
-      (angle + Math.min(0.62, scrollY * 0.00086) - state.spin) * ease;
+    const scrollSpin = Math.min(0.62, getScrollOffset() * 0.00086);
+    state.spin += (angle + scrollSpin - state.spin) * ease;
     state.day += (theme() - state.day) * ease;
     for (let i = 0; i < 4; i++)
       state.weights[i] += (Number(i === index) - state.weights[i]) * ease;
@@ -332,7 +345,11 @@ export function mount(stage) {
   reduced.addEventListener("change", sync, opts);
   document.addEventListener("visibilitychange", reset, opts);
   window.addEventListener("themechange", invalidate, opts);
-  const bounds = new ResizeObserver(resize);
+  // Use the size already computed by the browser, including after a tier change.
+  const bounds = new ResizeObserver(([entry]) => {
+    width = Math.max(1, Math.round(entry.contentRect.width));
+    resize();
+  });
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     reset();
