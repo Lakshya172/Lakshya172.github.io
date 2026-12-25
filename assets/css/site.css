@@ -511,13 +511,18 @@ strong {
   header .bar nav {
     display: none;
   }
-  header:has(#menu[aria-expanded="true"]) .bar nav {
+  header:has(#menu:not([hidden])) .bar nav {
     display: flex;
+    visibility: hidden;
+    transition: none;
     position: absolute;
     top: 100%;
     left: 0;
     padding: 24px 5.5%;
     background: var(--surface);
+  }
+  header:has(#menu[aria-expanded="true"]) .bar nav {
+    visibility: visible;
   }
   .hero {
     display: flex;
@@ -1703,4 +1708,75 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   .overview a {
     transition: none;
   }
+}
+
+/* Only defer distant content on unanchored pages. Fragment navigation
+   needs exact offsets, even when the target is several screens away. */
+@supports (content-visibility: auto) {
+  html:not(:has(:target)) :is(.feature, .case, .block, footer) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--reserve, 600px);
+  }
+  .feature {
+    --reserve: 490px;
+  }
+  .case {
+    --reserve: 1690px;
+  }
+  #skills {
+    --reserve: 1540px;
+  }
+  #engineer {
+    --reserve: 120px;
+  }
+  #credentials {
+    --reserve: 845px;
+  }
+  #education {
+    --reserve: 320px;
+  }
+  #notes {
+    --reserve: 1100px;
+  }
+  footer {
+    --reserve: 400px;
+  }
+  @media (max-width: 880px) {
+    .feature {
+      --reserve: 920px;
+    }
+    .case {
+      --reserve: 1850px;
+    }
+  }
+  @media (max-width: 540px) {
+    .case {
+      --reserve: 2250px;
+    }
+    .block {
+      --reserve: 750px;
+    }
+    #skills {
+      --reserve: 1900px;
+    }
+    #engineer {
+      --reserve: 220px;
+    }
+    #credentials {
+      --reserve: 960px;
+    }
+    #education {
+      --reserve: 390px;
+    }
+    #notes {
+      --reserve: 1280px;
+    }
+    footer {
+      --reserve: 490px;
+    }
+  }
+}
+
+.distant :is(a, summary, .flow, .lab svg [class]) {
+  transition: none;
 }

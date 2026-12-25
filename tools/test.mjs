@@ -167,6 +167,41 @@ try {
     await p.waitForSelector("header:not(.compact)");
     if (width > 740) await p.locator("#nav-links").waitFor();
   }
+  // Distant sections may be skipped for an ordinary load, but hashes need
+  // exact sizes for every preceding section, even after repeated navigation.
+  for (const width of [390, 1366]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.goto(base + "work.html#rinky");
+    await p.evaluate(() => document.fonts.ready);
+    for (const id of ["rinky", "cartograph", "pratibimb"]) {
+      if (id !== "rinky") await p.goto(base + "work.html#" + id);
+      // A second fragment jump can cancel the first native smooth scroll
+      // if we navigate again as soon as it gets within a pixel of its goal.
+      await p.waitForFunction(
+        async (key) => {
+          const section = document.getElementById(key);
+          const padding = parseFloat(
+            getComputedStyle(document.documentElement).scrollPaddingTop,
+          );
+          if (
+            !section ||
+            Math.abs(section.getBoundingClientRect().top - padding) > 0.51
+          )
+            return false;
+          const y = scrollY;
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          return (
+            scrollY === y &&
+            Math.abs(section.getBoundingClientRect().top - padding) <= 0.51
+          );
+        },
+        id,
+        { timeout: 8000 },
+      );
+    }
+  }
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {
     window.Worker = undefined;
