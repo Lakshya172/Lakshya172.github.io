@@ -158,7 +158,7 @@ try {
     assert(existsSync(file), file);
     if (hash) assert(ids[file].includes(hash), href);
   }
-  // Compact navigation keeps the two ends interactive without repainting a bar.
+  // A single feathered matte must mask the document behind the compact controls.
   for (const width of [390, 1366]) {
     await p.setViewportSize({ width, height: 768 });
     await p.goto(base);
@@ -173,6 +173,21 @@ try {
     await scroll(600);
     await p.waitForSelector("header.compact");
     await p.locator("#nav-links").waitFor({ state: "hidden" });
+    await p.waitForFunction(
+      () => {
+        const cover = getComputedStyle(
+          document.querySelector("header"),
+          "::before",
+        );
+        return (
+          cover.opacity === "1" &&
+          cover.maskImage !== "none" &&
+          cover.backdropFilter === "none"
+        );
+      },
+      null,
+      { timeout: 3000 },
+    );
     for (const el of [".brand img", ".tools .small", "#menu"])
       assert(await p.locator(el).isVisible());
     await p.locator("#menu").press("Enter");
@@ -243,6 +258,64 @@ try {
   }
   await laptop.close();
   console.log("First-load hero controls passed");
+  // Keep the startup frame visible even when the renderer is delayed.
+  const cold = await browser.newPage();
+  await cold.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    window.framesSent = 0;
+    Worker.prototype.postMessage = function (message, ...args) {
+      if (message?.size) window.framesSent++;
+      return send.call(this, message, ...args);
+    };
+  });
+  let resume;
+  const blocked = new Promise((resolve) => {
+    resume = resolve;
+  });
+  await cold.route("**/core-worker.js*", async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  await cold.goto(base, { waitUntil: "domcontentloaded" });
+  await cold.locator(".explore").waitFor();
+  await cold.evaluate(async () => {
+    const image = new Image();
+    image.src = document.querySelector('link[as="image"]').href;
+    await image.decode();
+  });
+  assert(
+    await cold
+      .locator(".stage")
+      .evaluate((el) =>
+        getComputedStyle(el, "::after").backgroundImage.includes(
+          "quantum.webp",
+        ),
+      ),
+  );
+  assert.equal(await cold.locator(".stage canvas").count(), 0);
+  resume();
+  await cold.waitForSelector(".stage[data-drawn] canvas");
+  await cold.locator(".explore").evaluate(async (button) => {
+    for (let i = 0; i < 9; i++) {
+      button.click();
+      await new Promise((resolve) => setTimeout(resolve, 70));
+    }
+  });
+  await cold.waitForSelector("figure[data-ready]", { timeout: 4000 });
+  await cold.locator(".layers button").last().click();
+  await cold.waitForTimeout(1800);
+  const stopped = await cold.evaluate(() => window.framesSent);
+  assert(stopped > 0);
+  await cold.waitForTimeout(400);
+  assert.equal(await cold.evaluate(() => window.framesSent), stopped);
+  await cold.keyboard.press("Escape");
+  await cold.waitForFunction(
+    (previous) => window.framesSent > previous,
+    stopped,
+    { timeout: 3000 },
+  );
+  await cold.close();
+  console.log("Startup frame, rapid reversal and inspection suspension passed");
   // A returning visitor can have the old particle scripts in a fresh cache.
   // Simulate stale, unversioned URLs while allowing the new build through.
   const revisit = await browser.newPage({

@@ -41,6 +41,14 @@ export function mount(
   /** @type {Worker|undefined} */
   let worker;
   let busy = false;
+  // Leave the startup still in place until a frame has actually been drawn.
+  let drawn = false;
+  function reveal() {
+    if (!drawn) {
+      drawn = true;
+      stage.dataset.drawn = "";
+    }
+  }
   if (
     typeof Worker !== "undefined" &&
     typeof canvas.transferControlToOffscreen === "function"
@@ -93,6 +101,7 @@ export function mount(
     pointer = -1,
     moved = false,
     samples = 0,
+    missed = 0,
     elapsed = 0,
     slow = 0,
     fast = 0;
@@ -152,12 +161,14 @@ export function mount(
     resize();
   }
   function reset() {
-    last = due = elapsed = samples = slow = fast = 0;
+    last = due = elapsed = missed = samples = slow = fast = 0;
     cancelAnimationFrame(frame);
     frame = 0;
     invalidate();
   }
+  let settle = 0;
   function invalidate() {
+    settle = 0;
     dirty = true;
     if (visible && !document.hidden && !frame)
       frame = requestAnimationFrame(draw);
@@ -166,12 +177,13 @@ export function mount(
   function measure(delta) {
     if (surface === backup || !delta || last < cooldown) return;
     elapsed += Math.min(250, delta);
+    if (delta > 38) missed++;
     samples++;
     if (elapsed < 1100) return;
     const average = elapsed / samples;
-    slow = average > 23 ? slow + 1 : 0;
-    fast = average < 18.8 ? fast + 1 : 0;
-    samples = elapsed = 0;
+    slow = average > 23 || missed > samples * 0.09 ? slow + 1 : 0;
+    fast = average < 18.8 && !missed ? fast + 1 : 0;
+    missed = samples = elapsed = 0;
     if (slow >= 2 && state.level > 0) {
       state.level--;
       cooldown = last + 3000;
@@ -205,7 +217,13 @@ export function mount(
     if (!visible || document.hidden || !width) return;
     const still = paused || reduced.matches;
     const delta = last ? now - last : 0;
-    if (!still) frame = requestAnimationFrame(draw);
+    // Static inspection has no ongoing simulation. Wake on the next input.
+    const resting = open && travel === 1 && !running && settle > 1.2;
+    if (!still && !resting) frame = requestAnimationFrame(draw);
+    if (resting && !dirty) {
+      last = due = 0;
+      return;
+    }
     if (worker && !surface.isConnected) return;
     const interacting = now < interactingUntil;
     const interval = 1000 / (interacting || surface === backup ? 30 : 60);
@@ -228,7 +246,9 @@ export function mount(
       travel = Math.max(0, Math.min(1, travel + speed * dt));
       if (travel === 0 || travel === 1) speed = 0;
     }
-    state.open = travel * travel * (3 - 2 * travel);
+    // Quintic easing keeps both velocity and acceleration continuous at the endpoints.
+    state.open = travel * travel * travel * (10 + travel * (6 * travel - 15));
+    if (travel === 1 && !running) settle += dt;
     if (open && travel >= 0.9 && !figure?.hasAttribute("data-ready"))
       figure?.setAttribute("data-ready", "");
     if (!still) state.time += dt * (1 - state.open * 0.93);
@@ -256,6 +276,7 @@ export function mount(
     }
     state.day += (theme() - state.day) * ease;
     renderer.draw(state);
+    if (!worker || surface === backup) reveal();
   }
   /** @param {number} value */
   function highlight(value) {
@@ -393,6 +414,7 @@ export function mount(
       if (e.pointerType === "mouse" && width) {
         ax = (e.offsetX / width) * 2 - 1;
         ay = 1 - (e.offsetY / width) * 2;
+        if (open && !running && !paused && !reduced.matches) invalidate();
       }
     },
     opts,
@@ -421,6 +443,7 @@ export function mount(
     "pointerleave",
     () => {
       ax = ay = 0;
+      if (open && !running && !paused && !reduced.matches) invalidate();
     },
     opts,
   );
@@ -468,7 +491,10 @@ export function mount(
         reset();
       } else if (data === "lost") connect(true);
       else if (data === "failed") fail();
-      else if (dirty) invalidate();
+      else {
+        reveal();
+        if (dirty) invalidate();
+      }
     };
     try {
       const transfer = canvas.transferControlToOffscreen();
@@ -493,6 +519,7 @@ export function mount(
     renderer.dispose();
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
     stage.replaceChildren();
+    delete stage.dataset.drawn;
     controls.hidden = true;
   };
 }

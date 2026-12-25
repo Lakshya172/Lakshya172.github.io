@@ -74,7 +74,7 @@ if (menu instanceof HTMLButtonElement && nav) {
   let compact = false;
   // Hysteresis keeps bounce at the top from toggling the menu repeatedly.
   function syncHeader(force = false) {
-    const next = scrollOffset > (compact ? 16 : 60);
+    const next = scrollOffset > (compact ? 12 : 36);
     if (next === compact && !force) return;
     compact = next;
     const collapsed = compact || query.matches;
@@ -236,20 +236,16 @@ if (
         material instanceof HTMLElement && material.dataset.tier === "low"
           ? 2
           : 5;
-      const depth = -amplitude * Math.sin(scrollOffset / 1150);
+      const depth = nativeDepth
+        ? 0
+        : -amplitude * Math.sin(scrollOffset / 1150);
       surfaceLayer.style.translate = x + "% " + (y + depth) + "%";
       pending = 0;
     });
   };
-  const nativeDepth = matchMedia("(max-width: 740px) and (pointer:coarse)");
-  const bindDepth = () => {
-    window.removeEventListener("scroll", move);
-    if (nativeDepth.matches && CSS.supports("animation-timeline: scroll()")) {
-      surfaceLayer.style.removeProperty("translate");
-    } else window.addEventListener("scroll", move, { passive: true });
-  };
-  nativeDepth.addEventListener("change", bindDepth);
-  bindDepth();
+  // Only the fallback browser path needs per-scroll style mutations.
+  const nativeDepth = CSS.supports("animation-timeline: scroll()");
+  if (!nativeDepth) window.addEventListener("scroll", move, { passive: true });
   window.addEventListener(
     "pointermove",
     (event) => {
@@ -278,22 +274,4 @@ if ("IntersectionObserver" in window && !motion.matches) {
   document
     .querySelectorAll(".feature > .lab,.case > div:last-child,.block > div")
     .forEach((node) => entrances.observe(node));
-}
-
-// Skipped descendants can otherwise start a stale theme transition when
-// first rendered. Restore their transitions just before they enter view.
-if (
-  "IntersectionObserver" in window &&
-  CSS.supports("content-visibility", "auto")
-) {
-  const proximity = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries)
-        entry.target.classList.toggle("distant", !entry.isIntersecting);
-    },
-    { rootMargin: "160px" },
-  );
-  document
-    .querySelectorAll(".feature,.case,.block,footer")
-    .forEach((section) => proximity.observe(section));
 }

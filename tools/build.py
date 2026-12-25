@@ -39,6 +39,8 @@ def render(page, desc, content, article_title=None):
     url = base + ("" if page=="index" else page+".html")
     desc = escape(desc)
     revision = home_revision(content) if page == "index" else ""
+    preload = (f'<link rel="modulepreload" href="assets/js/sculpture.js{revision}" fetchpriority="low">'
+               '<link rel="preload" href="assets/quantum.webp" as="image">' if page=="index" else "")
     html = f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><link rel="preload" href="assets/css/site.css{revision}" as="style"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -49,7 +51,7 @@ def render(page, desc, content, article_title=None):
 <meta property="og:image" content="{base}assets/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <noscript><style>header{{position:static}}.stage,.hero figure,.theme[hidden]{{display:none}}.bar nav{{display:flex!important}}.hero{{grid-template-columns:1fr}}</style></noscript>
 <script>try{{if(localStorage.getItem('portfolio-theme')==='light')document.documentElement.dataset.theme='light'}}catch{{}}</script>
-<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/mark.svg"><link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>{preload}
 <link rel="stylesheet" href="assets/css/site.css{revision}"><script type="module" src="assets/js/site.js{revision}"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
@@ -121,6 +123,32 @@ def diagram(c):
         for i,(name,detail) in enumerate(c["flow"],1))+'</div>'
 
 
+def evidence(key):
+    # Keep the worked examples next to the exact implementation or test.
+    source = reports[key]["sources"]
+    if key == "eligicore":
+        file, url = "test_corpus_cache.py", source[1][1] + "#L101-L109"
+        rows = [("First request", "Fit and store one entry"),
+                ("Same input again", "Reuse it and compare every result field")]
+    elif key == "pratibimb":
+        file, url = "preprocess.ts", source[1][1] + "#L102-L107"
+        rows = [("402.5 pixels", "402 rows · round to even"),
+                ("403.5 pixels", "404 rows · round to even")]
+    elif key == "cartograph":
+        file = "prepare-review.js"
+        url = "https://github.com/Rexy-5097/cartograph/blob/7a8d23e79c82187ec36434d9e2fa2e5843c8eb73/.github/scripts/prepare-review.js#L9-L35"
+        rows = [("Known path and bytes", "Omit from the temporary review tree"),
+                ("One changed byte", "Keep the file for analysis")]
+    elif key == "rinky":
+        file, url = "routes/products.js", source[0][1] + "#L13-L18"
+        rows = [("Projection", "Exclude images and video fields"),
+                ("Sort", "Read createdAt in descending order")]
+    else:
+        return ""
+    examples = "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in rows)
+    return f'<div class="source-note">{link(file,url)}<dl>{examples}</dl></div>'
+
+
 def case(i,c):
     report = reports[c["id"]]
     links = link("GitHub",github+"/"+c["repo"])
@@ -138,7 +166,7 @@ def case(i,c):
 {c.get("visual","")}<h4>Verification</h4><strong>{c['result']}</strong><p>{c['check']}</p>
 <h4>What I learned</h4><p>{c["lesson"]}</p>
 <div class="evidence"><small>Inside the implementation</small><h3>{report["question"]}</h3>
-<p>{report["detail"]}</p><div class="links">{link("Read the field note",report["slug"]+".html")}{link(*report["sources"][0])}</div></div>
+<p>{report["detail"]}</p>{evidence(c["id"])}<div class="links">{link("Read the field note",report["slug"]+".html")}{link(*report["sources"][0])}</div></div>
 <p class="tags">{c['tags']}</p></div></section>"""
 
 

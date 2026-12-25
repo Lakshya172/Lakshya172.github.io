@@ -17,7 +17,6 @@
   --exit: 120ms;
   --reveal: 380ms;
   --page: 170ms;
-  --theme: 210ms;
   --spring: cubic-bezier(0.2, 1.32, 0.5, 1);
   --focus: var(--accent);
   --shadow: 0 10px 32px #08193b1c;
@@ -77,10 +76,8 @@ summary {
   cursor: pointer;
   color: inherit;
   text-decoration: none;
-  transition:
-    color var(--hover),
-    background-color var(--hover),
-    border-color var(--hover);
+  /* Keep text and its contrast surface in the same palette on every frame. */
+  transition: border-color var(--hover);
 }
 button {
   padding: 0;
@@ -625,10 +622,7 @@ strong {
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn {
-    transition:
-      translate var(--hover) ease-out,
-      color var(--hover),
-      background-color var(--hover);
+    transition: translate var(--hover) ease-out;
   }
   @keyframes progress {
     from {
@@ -709,18 +703,6 @@ figcaption button:hover {
     height: 39px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  body,
-  header,
-  footer,
-  .flow,
-  figcaption button {
-    transition:
-      background-color var(--theme),
-      color var(--enter);
-  }
-}
-
 .stage {
   bottom: 7%;
   height: 93%;
@@ -1325,7 +1307,6 @@ footer {
 }
 .lab svg [class] {
   color: var(--dim);
-  transition: color 0.23s;
 }
 .lab:has([value="1"]:checked) svg .s1,
 .lab:has([value="2"]:checked) svg .s2,
@@ -1468,7 +1449,6 @@ footer {
   }
   .material > div {
     background: url(../matte/slate.webp) center/cover;
-    transform: translateZ(0);
   }
   [data-theme="light"] .material > div {
     background-image: url(../matte/mist.webp);
@@ -1481,52 +1461,37 @@ summary,
 .lab label {
   touch-action: manipulation;
 }
-@keyframes depth-mobile {
+@keyframes depth-scroll {
   0% {
     transform: translate3d(0, 0, 0);
   }
   30% {
-    transform: translate3d(0, -5%, 0);
+    transform: translate3d(0, calc(-1 * var(--depth, 5%)), 0);
   }
   60% {
     transform: translate3d(0, 0, 0);
   }
   90% {
-    transform: translate3d(0, 5%, 0);
+    transform: translate3d(0, var(--depth, 5%), 0);
   }
   100% {
-    transform: translate3d(0, 4%, 0);
+    transform: translate3d(0, calc(0.8 * var(--depth, 5%)), 0);
+  }
+}
+.material[data-tier="low"] {
+  --depth: 2%;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.quiet) .material:not([data-tier="fallback"]) > div {
+      animation: depth-scroll ease-in-out both;
+      animation-timeline: scroll(root);
+    }
   }
 }
 @media (max-width: 740px) and (pointer: coarse) {
-  @supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-      html:not(.quiet) .material:not([data-tier="fallback"]) > div {
-        animation: depth-mobile ease-in-out both;
-        animation-timeline: scroll(root);
-        transition: none;
-      }
-    }
-  }
-  /* Avoid cascading interpolated color through every offscreen descendant. */
-  body {
-    transition-property: background-color;
-  }
-  .hero h1,
-  .hero h2 {
-    transition: color var(--enter);
-  }
   .stage {
     contain: strict;
-  }
-  .material {
-    will-change: transform;
-  }
-  .material > div {
-    will-change: transform;
-  }
-  .stage canvas {
-    transform: translateZ(0);
   }
   .feature,
   .case,
@@ -1572,35 +1537,38 @@ header {
   transform: scale(0.82);
   transform-origin: left;
 }
-/* Feather only the two compact control areas when text scrolls behind them. */
-header {
-  overflow-x: clip;
-  overflow-y: visible;
-}
-.bar:before,
-.bar:after {
+/* Match the matte at both edges of the viewport. Fade only below the
+   controls so even a heading under the menu cannot show through it. */
+header::before {
   content: "";
   position: absolute;
-  top: 50%;
-  width: 150px;
-  height: 96px;
-  transform: translateY(-50%);
-  opacity: 0;
+  inset: 0 0 -20px;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse closest-side, var(--bg) 14%, transparent);
-  transition: opacity 240ms var(--ease);
+  background:
+    linear-gradient(
+      105deg,
+      color-mix(in srgb, var(--bg) 45%, transparent),
+      color-mix(in srgb, var(--bg) 25%, transparent)
+    ),
+    var(--field) center top / 100% 100vh var(--bg);
+  mask-image: linear-gradient(#000 calc(100% - 42px), transparent);
+  opacity: 0;
+  transition: opacity 150ms var(--ease);
 }
-.bar:before {
-  left: -55px;
+@media (max-width: 740px) {
+  [data-theme="light"] header::before {
+    background-image: url(../matte/mist.webp);
+  }
 }
-.bar:after {
-  right: -78px;
-  width: 330px;
+header.compact::before {
+  opacity: 1;
 }
-.compact .bar:before,
-.compact .bar:after {
-  opacity: 0.95;
+@media (max-width: 740px) {
+  header::before {
+    background: var(--bg) url(../matte/slate.webp) center top / 118vw 118vh;
+    mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+  }
 }
 .compact #menu {
   color: var(--ink);
@@ -1740,12 +1708,21 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
 /* Only defer distant content on unanchored pages. Fragment navigation
    needs exact offsets, even when the target is several screens away. */
 @supports (content-visibility: auto) {
-  html:not(:has(:target)) :is(.feature, .case, .block, footer) {
+  html:not(:has(:target))
+    :is(.overview, .feature, .case, .block, footer) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--reserve, 600px);
   }
+  .overview {
+    --reserve: 132px;
+  }
+  @media (max-width: 1080px) {
+    .overview {
+      --reserve: 290px;
+    }
+  }
   .feature {
-    --reserve: 490px;
+    --reserve: 540px;
   }
   .case {
     --reserve: 1690px;
@@ -1778,8 +1755,11 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
     }
   }
   @media (max-width: 540px) {
+    .overview {
+      --reserve: 400px;
+    }
     .case {
-      --reserve: 2250px;
+      --reserve: 2450px;
     }
     .block {
       --reserve: 750px;
@@ -1804,10 +1784,6 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
       --reserve: 490px;
     }
   }
-}
-
-.distant :is(a, summary, .flow, .lab svg [class]) {
-  transition: none;
 }
 
 /* Project notes and long-form reading */
@@ -1880,6 +1856,39 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   margin-top: 42px;
   padding-top: 32px;
 }
+.source-note {
+  margin-top: 22px;
+  padding-inline-start: clamp(12px, 1.5vw, 22px);
+  border-inline-start: 2px solid var(--edge);
+}
+.source-note a {
+  font: var(--mono);
+  font-size: 14px;
+  color: var(--accent);
+}
+.source-note dl {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+.source-note dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding-block: 7px;
+}
+.source-note dl div + div {
+  border-top: 1px solid var(--line);
+}
+.source-note dd {
+  margin: 0;
+  color: var(--body);
+}
+@media (max-width: 425px) {
+  .source-note dl div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
 .next a {
   font-size: clamp(20px, 1.7vw, 28px);
   line-height: 1.35;
@@ -1901,6 +1910,13 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
 
 /* Quantum Core occupies only the original square and its caption. */
 
+.quantum .stage:not([data-drawn])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(../quantum.webp) center / contain no-repeat;
+  pointer-events: none;
+}
 .quantum .stage {
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
