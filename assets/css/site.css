@@ -1,12 +1,12 @@
 @font-face {
   font-family: Manrope;
-  src: url(../fonts/manrope.woff2?v=df6096eaeedd);
+  src: url(../fonts/manrope.woff2?v=42db2154a4b4);
   font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url(../fonts/plex.woff2?v=df6096eaeedd);
+  src: url(../fonts/plex.woff2?v=42db2154a4b4);
   font-display: swap;
 }
 :root {
@@ -977,10 +977,10 @@ footer h2 {
   --edge: #c8e3ff70;
   --action: #195bc5;
   --on-accent: #071724;
-  --field: url(../matte/deep.webp?v=df6096eaeedd);
+  --field: url(../matte/deep.webp?v=42db2154a4b4);
 }
 :root[data-theme="light"] {
-  --field: url(../matte/paper.webp?v=df6096eaeedd);
+  --field: url(../matte/paper.webp?v=42db2154a4b4);
   --bg: #eff5fc;
   --ink: #08182c;
   --body: #213751;
@@ -1017,12 +1017,12 @@ body {
   background: var(--field) center/100% 100%;
 }
 .material b {
-  background-image: url(../matte/veil.webp?v=df6096eaeedd);
+  background-image: url(../matte/veil.webp?v=42db2154a4b4);
   opacity: 0.45;
 }
 .material:after {
   content: "";
-  background: url(../matte/tooth.webp?v=df6096eaeedd);
+  background: url(../matte/tooth.webp?v=42db2154a4b4);
   opacity: 0.093;
 }
 [data-theme="light"] .material:after {
@@ -1463,10 +1463,10 @@ footer {
     display: none;
   }
   .material > div {
-    background: url(../matte/slate.webp?v=df6096eaeedd) center/cover;
+    background: url(../matte/slate.webp?v=42db2154a4b4) center/cover;
   }
   [data-theme="light"] .material > div {
-    background-image: url(../matte/mist.webp?v=df6096eaeedd);
+    background-image: url(../matte/mist.webp?v=42db2154a4b4);
   }
 }
 
@@ -1576,7 +1576,7 @@ header::before {
 }
 @media (max-width: 740px) {
   [data-theme="light"] header::before {
-    background-image: url(../matte/mist.webp?v=df6096eaeedd);
+    background-image: url(../matte/mist.webp?v=42db2154a4b4);
   }
 }
 header.compact::before {
@@ -1584,7 +1584,7 @@ header.compact::before {
 }
 @media (max-width: 740px) {
   header::before {
-    background: var(--bg) url(../matte/slate.webp?v=df6096eaeedd) center top /
+    background: var(--bg) url(../matte/slate.webp?v=42db2154a4b4) center top /
       118vw 118vh;
     mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
   }
@@ -1742,10 +1742,10 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   .feature {
     --reserve: 540px;
   }
-  /* Defer the diagram and copy separately so a phone does not shape all
-     four illustrations on the first layout or unlock them in one scroll. */
+  /* Keep the first two diagrams ready for a swipe. On more distant
+     projects, let the browser defer text and graphics independently. */
   @media (max-width: 880px) {
-    html:not(:has(:target)) .feature > :is(div, .lab) {
+    html:not(:has(:target)) .feature:nth-of-type(n + 3) > :is(div, .lab) {
       content-visibility: auto;
       contain-intrinsic-block-size: auto 440px;
     }
@@ -1940,7 +1940,7 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   content: "";
   position: absolute;
   inset: 0;
-  background: url(../quantum.webp?v=df6096eaeedd) center / contain no-repeat;
+  background: url(../quantum.webp?v=42db2154a4b4) center / contain no-repeat;
   pointer-events: none;
 }
 .quantum .stage {
@@ -2121,10 +2121,42 @@ header.compact:has(#menu[aria-expanded="true"]) .preferences {
     min-height: 32px;
   }
 }
+/* Leave room for the sticky controls when centring a model on short screens. */
 @media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --bar-height: 52px;
+    scroll-padding-top: 56px;
+  }
+  .bar {
+    min-height: var(--bar-height);
+    padding-block: 4px;
+  }
   .hero .quantum {
-    max-width: min(100%, max(300px, 87svh));
+    width: min(100%, max(258px, 100svh - 64px));
+    max-width: 100%;
     margin-inline: auto;
+  }
+}
+/* CSS text magnification can shrink available space without a media change. */
+@media (min-width: 741px) {
+  header {
+    container-type: inline-size;
+  }
+  @container (max-width: 740px) {
+    .bar {
+      width: 95%;
+    }
+    .brand span {
+      display: none;
+    }
+    .bar nav,
+    .tools {
+      gap: 10px;
+    }
+    .bar .small {
+      padding-inline: 10px;
+      gap: 8px;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

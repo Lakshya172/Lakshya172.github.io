@@ -38,8 +38,8 @@ if (theme instanceof HTMLButtonElement) {
           image.fetchPriority = "low";
           image.src =
             root.dataset.theme === "light"
-              ? "/assets/matte/slate.webp?v=df6096eaeedd"
-              : "/assets/matte/mist.webp?v=df6096eaeedd";
+              ? "/assets/matte/slate.webp?v=42db2154a4b4"
+              : "/assets/matte/mist.webp?v=42db2154a4b4";
           void image.decode().catch(() => {
             /* CSS retries on demand. */
           });
@@ -48,8 +48,7 @@ if (theme instanceof HTMLButtonElement) {
       { once: true },
     );
   }
-  navTheme?.addEventListener("click", () => theme.click());
-  theme.onclick = () => {
+  const toggleTheme = () => {
     applyTheme(root.dataset.theme !== "light");
     try {
       localStorage.setItem("portfolio-theme", root.dataset.theme || "dark");
@@ -57,6 +56,8 @@ if (theme instanceof HTMLButtonElement) {
       /* storage may be disabled */
     }
   };
+  theme.onclick = toggleTheme;
+  navTheme?.addEventListener("click", toggleTheme);
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     try {
@@ -82,6 +83,10 @@ if (menu instanceof HTMLButtonElement && nav) {
     if (next === compact && !force) return;
     compact = next;
     const collapsed = compact || query.matches;
+    if (!compact && document.activeElement?.closest(".preferences")) {
+      if (menu instanceof HTMLButtonElement)
+        menu.focus({ preventScroll: true });
+    }
     if (!collapsed) {
       if (
         document.activeElement === menu ||
@@ -238,7 +243,6 @@ if (
   };
   syncSurface();
   motion.addEventListener("change", syncSurface);
-  navMotion?.addEventListener("click", () => stopSurface.click());
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     try {
@@ -251,7 +255,7 @@ if (
     }
     syncSurface();
   });
-  stopSurface.onclick = () => {
+  const toggleSurface = () => {
     const stopped = root.classList.toggle("quiet");
     syncSurface();
     try {
@@ -260,6 +264,8 @@ if (
       /* Session-only preference. */
     }
   };
+  stopSurface.onclick = toggleSurface;
+  navMotion?.addEventListener("click", toggleSurface);
   let pending = 0,
     x = 0,
     y = 0;

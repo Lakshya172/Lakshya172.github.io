@@ -88,7 +88,7 @@ export function mount(
   }
   function retry() {
     stopWorker();
-    if (!retries++) startWorker();
+    if (retries++ === 0) startWorker();
     else direct();
   }
   function startWorker() {
@@ -112,6 +112,8 @@ export function mount(
         if (worker !== active) return;
         if (data === "ready") {
           busy = initializing = false;
+          clearTimeout(watchdog);
+          watchdog = 0;
           connect();
         } else if (data === "lost") {
           busy = false;
@@ -229,8 +231,6 @@ export function mount(
     renderer = illustration(backup);
     stage.dataset.fallback = reason;
     stage.dataset.renderer = "2d";
-    resize();
-    reset();
     if (reason !== "unsupported") {
       recovery = window.setTimeout(
         () => {
@@ -241,6 +241,8 @@ export function mount(
         reason === "context" ? 4500 : 15000,
       );
     }
+    resize();
+    reset();
   }
   function connect() {
     clearTimeout(recovery);
@@ -290,7 +292,7 @@ export function mount(
   }
   /** @param {number} delta */
   function measure(delta) {
-    if (surface === backup || !delta || delta > 250 || last < cooldown) return;
+    if (!delta || delta > 250 || last < cooldown) return;
     elapsed += Math.min(250, delta);
     if (delta > 38) missed++;
     samples++;
@@ -349,9 +351,10 @@ export function mount(
     // An early invalidation is a redraw, not a reason to skip the next frame.
     if (!due || now - due >= interval) due = now + interval;
     else if (now >= due - 1) due += interval;
-    if (!still && !dirty && last >= interactingUntil) {
+    if (surface !== backup && !still && !dirty && last >= interactingUntil) {
       measure(delta);
-      if (surface === backup && !last) return;
+      // A performance fallback resets timing and schedules its own first frame.
+      if (surface === backup) return;
     }
     last = now;
     dirty = false;
@@ -453,7 +456,6 @@ export function mount(
     invalidate();
   }
   function sync() {
-    if (reduced.matches) paused = false;
     setRunning(running && !reduced.matches);
     pause.hidden = reduced.matches;
     pause.dataset.paused = String(paused);
@@ -463,11 +465,21 @@ export function mount(
     );
     reset();
   }
+  try {
+    paused = localStorage.getItem("portfolio-core-paused") === "true";
+  } catch {
+    /* Storage is optional. */
+  }
   pause.addEventListener(
     "click",
     () => {
       paused = !paused;
       sync();
+      try {
+        localStorage.setItem("portfolio-core-paused", String(paused));
+      } catch {
+        /* Keep the in-memory preference. */
+      }
     },
     opts,
   );

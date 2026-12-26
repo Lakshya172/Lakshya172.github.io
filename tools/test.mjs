@@ -1,7 +1,7 @@
 // Run after the static build. CHROME_CHANNEL can also be set to msedge.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import AxeBuilder from "@axe-core/playwright";
 import { once } from "node:events";
@@ -144,7 +144,8 @@ try {
       await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     }
     for (const width of [
-      2560, 1920, 1366, 1280, 1024, 820, 768, 390, 360, 320, 1440,
+      2560, 1920, 1366, 1280, 1024, 820, 768, 540, 480, 414, 390, 375, 360, 320,
+      1440,
     ]) {
       await p.setViewportSize({
         width,
@@ -323,9 +324,9 @@ try {
   resume();
   await cold.waitForSelector(".stage[data-drawn] canvas");
   await cold.locator(".explore").evaluate(async (button) => {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 31; i++) {
       button.click();
-      await new Promise((resolve) => setTimeout(resolve, 70));
+      await new Promise((resolve) => setTimeout(resolve, 52));
     }
   });
   await cold.waitForSelector("figure[data-ready]", { timeout: 4000 });
@@ -394,10 +395,14 @@ try {
     localStorage.setItem("portfolio-theme", "light"),
   );
   await revisit.route(
-    /\/assets\/(?:js\/(?:site|sculpture|core-worker)\.js|css\/site\.css)$/,
+    /\/assets\/(?:js\/(?:site|sculpture|core-worker|gimbal|core|workflow)\.js|css\/site\.css)$/,
     (route) =>
       route.fulfill({ contentType: "text/plain", body: "stale asset" }),
   );
+  const requests = new Set();
+  revisit.context().on("request", (r) => {
+    if (r.url().includes("/assets/")) requests.add(new URL(r.url()));
+  });
   await revisit.goto(base + "index.html");
   for (let visit = 0; visit < 2; visit++) {
     if (visit) await revisit.reload();
@@ -407,6 +412,7 @@ try {
     const version = await revisit.evaluate(
       () => new URL(document.querySelector("script[type=module]").src).search,
     );
+    for (const u of requests) assert.equal(u.search, version, u.href);
     assert.match(version, /^\?v=[a-f0-9]+$/);
     assert.equal(
       await revisit.locator("link[rel=stylesheet]").getAttribute("href"),
@@ -425,6 +431,143 @@ try {
   }
   await revisit.close();
   console.log("Cached hero regression passed");
+  // Delayed messages from a previous worker must not replace the active canvas.
+  for (const failure of ["failed", "no-init", "no-ack", "restart"]) {
+    const probe = await browser.newPage();
+    let starts = 0;
+    await probe.route("**/core-worker.js*", async (route) => {
+      starts++;
+      if (failure === "restart" && starts === 2) return route.continue();
+      const script =
+        failure === "no-init"
+          ? "self.onmessage=()=>{}"
+          : failure === "no-ack"
+            ? 'self.onmessage=e=>{if(e.data instanceof OffscreenCanvas)postMessage("ready")}'
+            : failure === "restart"
+              ? 'throw Error("simulated startup error")'
+              : 'self.onmessage=()=>postMessage("failed")';
+      await route.fulfill({ contentType: "text/javascript", body: script });
+    });
+    await probe.goto(base);
+    if (failure === "no-ack" || failure === "no-init") {
+      await probe.locator(".explore").click();
+      await probe.locator(".pause").click();
+      await probe.locator(".run").click();
+      assert.equal(await probe.locator(".stage[data-drawn]").count(), 0);
+    }
+    const expected = failure === "restart" ? "worker" : "direct";
+    await probe
+      .locator('.stage[data-renderer="' + expected + '"][data-drawn] canvas')
+      .waitFor({ timeout: 11500 });
+    assert.equal(starts, failure === "failed" ? 1 : 2);
+    if (failure.startsWith("no-")) {
+      await probe.waitForSelector("figure[data-ready]", { timeout: 4500 });
+      assert.equal(
+        await probe.locator('.layers [aria-pressed="true"]').innerText(),
+        "Inference",
+      );
+    }
+    await probe.close();
+  }
+  console.log(
+    "Worker rejection, watchdogs, bounded restart and direct recovery passed",
+  );
+  const flow = await browser.newPage();
+  await flow.goto(base);
+  await flow.waitForSelector(".stage[data-drawn]");
+  await flow.locator(".explore").click();
+  await flow.locator(".pause").click();
+  for (let index = 0; index < 5; index++)
+    await flow.selectOption("#workflow select", { index });
+  await flow.click(".run");
+  await flow.click(".theme");
+  await flow.waitForSelector("figure[data-ready]");
+  assert.equal(
+    await flow.locator('.layers [aria-pressed="true"]').innerText(),
+    "REST API",
+  );
+  await flow.keyboard.press("Escape");
+  await flow.waitForTimeout(200);
+  await flow.click(".pause");
+  await flow.click(".explore");
+  await flow.keyboard.press("Escape");
+  assert(await flow.locator("#workflow").isHidden());
+  await flow.click(".pause");
+  await flow.reload();
+  await flow.waitForSelector('.pause[data-paused="true"]');
+  await flow.close();
+  const navPage = await browser.newPage({
+    viewport: { width: 390, height: 840 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await navPage.goto(base);
+  await navPage.evaluate(() => scrollTo({ top: 640, behavior: "instant" }));
+  await navPage.waitForSelector("header.compact");
+  await navPage.tap("#menu");
+  await navPage.tap("#nav-theme");
+  await navPage.tap("#nav-motion");
+  assert.equal(
+    await navPage.locator("#menu").getAttribute("aria-expanded"),
+    "true",
+  );
+  await navPage.keyboard.press("Escape");
+  assert(
+    await navPage
+      .locator("#menu")
+      .evaluate((el) => el === document.activeElement),
+  );
+  for (const name of routes) {
+    await navPage.goto(base + name + ".html");
+    await navPage.waitForSelector('html.quiet[data-theme="light"]');
+    assert.equal(
+      await navPage.locator(".still").getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(
+      await navPage.locator(".theme").getAttribute("aria-pressed"),
+      "true",
+    );
+  }
+  await navPage.goBack();
+  await navPage.reload();
+  assert(await navPage.locator('html.quiet[data-theme="light"]').count());
+  await navPage.goto(base + "resume.html");
+  const [download] = await Promise.all([
+    navPage.waitForEvent("download"),
+    navPage.click(".btn[download]"),
+  ]);
+  assert(
+    readFileSync(await download.path()).equals(
+      readFileSync("assets/files/lakshya-agarwal-resume.pdf"),
+    ),
+  );
+  await navPage.setViewportSize({ width: 840, height: 390 });
+  await navPage.goto(base);
+  await navPage.waitForSelector(".stage[data-drawn]");
+  await navPage.click(".explore");
+  await navPage.waitForSelector("figure[data-ready]");
+  await navPage.setViewportSize({ width: 320, height: 740 });
+  await navPage.locator("figure").scrollIntoViewIfNeeded();
+  assert(
+    await navPage.locator(".quantum").evaluate((f) => {
+      const r = f.getBoundingClientRect();
+      return [...f.querySelectorAll("button,select,.explanation")].every(
+        (el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.left >= r.left - 1 &&
+            box.right <= r.right + 1 &&
+            box.bottom <= r.bottom + 1
+          );
+        },
+      );
+    }),
+  );
+  await navPage.close();
+  console.log(
+    "Interrupted playback, menu, preferences, download and orientation passed",
+  );
   // Exercise the direct GL path too. The page loop above exercised the worker.
   await p.addInitScript(() => {
     window.Worker = undefined;
@@ -514,6 +657,10 @@ try {
   await p
     .locator('[data-quality="fallback"] canvas')
     .waitFor({ timeout: 4000 });
+  assert.equal(
+    await p.locator(".stage").getAttribute("data-fallback"),
+    "context",
+  );
   await p.locator(".layers button").first().click();
   await p.waitForTimeout(200);
   await loss.evaluate((ext) => ext.restoreContext());
@@ -556,6 +703,10 @@ try {
   await noGpu
     .locator('[data-quality="fallback"] canvas')
     .waitFor({ timeout: 4000 });
+  assert.equal(
+    await noGpu.locator(".stage").getAttribute("data-fallback"),
+    "unsupported",
+  );
   await noGpu.screenshot({ path: "artifacts/fallback.png" });
   await noGpu.locator(".explore").click();
   await noGpu.locator("figure[data-ready]").waitFor();
