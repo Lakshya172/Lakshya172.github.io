@@ -1,7 +1,7 @@
 # Lakshya Agarwal · Engineering portfolio
 
 [Public site](https://lakshya172.github.io/) · GitHub Pages serves the root of main.
-The five main pages and eight Journal articles are committed build output. GitHub Pages needs no npm or Python environment.
+The five main pages, eight Journal articles, 404 page, sitemap and robots file are committed build output. GitHub Pages needs no npm or Python environment.
 
 ## Development
 
@@ -16,7 +16,7 @@ npm test
 python -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:4173/. Commit source changes and regenerated HTML together.
+Open http://127.0.0.1:4173/. Commit source changes and generated files together. The build normalizes line endings, hashes the asset set and updates the versioned URLs in the HTML, stylesheet and background preload. The module graph and worker propagate that revision at runtime. Run the build before previewing edits.
 The browser suite starts its own local HTTP server and saves desktop and mobile captures to artifacts/.
 It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 
@@ -28,16 +28,16 @@ It uses Chrome with WebGL enabled and can use Edge via CHROME_CHANNEL=msedge.
 - Resume content and metrics follow the owner-selected TrackMyTech document. The PDF is published at assets/files/lakshya-agarwal-resume.pdf. Replace that asset and review skills, experience, dates, contact details and case metrics together when updating it.
 - [Cartograph PR](https://github.com/Rexy-5097/cartograph/pull/291) describes the CI work. [PratiBimb experiment](https://github.com/Lakshya172/pratibimb/commit/7ebe99f011aadccc0068dba6795c0fc332700660) covers browser memory. [EligiCore](https://github.com/Lakshya172/eligicore) and [Rinky](https://github.com/Lakshya172/rinky-commerce-engine) provide additional implementation context.
 - assets/css/site.css defines tokens, responsive layouts and native scrolling. Manrope and IBM Plex Mono are local Latin WOFF2 subsets with licenses in assets/fonts. Shared assets use normal HTTP caching under the Pages cache policy.
-- assets/js/site.js handles navigation, theme persistence and lazy loading. The inline theme check in the shared head runs before paint. The dark palette is the default. The switch stores an explicit choice locally where storage is available.
+- assets/js/site.js handles navigation, theme persistence and lazy loading. The inline theme check in the shared head runs before paint. The dark palette is the default. Theme, background motion and model pause are independent preferences. The compact menu includes the first two. All preferences use local storage where available.
 - Quantum Core is a simulated software workflow. Tap the gyroscope or use Explore Quantum Core to separate the rings. Select a stage to inspect it, choose another example, or use Run to replay. Close, Escape and a second tap return to the assembled pose. Reduced motion and pause both allow manual steps. Drag rotates the assembled model. Vertical touch gestures scroll the document.
 - assets/js/sculpture.js owns the timeline, input and one visibility-aware scheduler. assets/js/workflow.js contains illustrative steps for the general request and four projects in tools/projects.py order. No requests leave the browser to run a simulation.
 - assets/js/gimbal.js produces indexed meshes and instance placements at initialization and quality changes. assets/js/core.js draws the gimbals, rotor, pinions, processor and signals with one WebGL 2 program. The Canvas 2D projection shares its pose and stage timing.
-- assets/js/core-worker.js renders in an OffscreenCanvas where available, with one frame in flight. Direct WebGL is the alternate path. Context loss switches to the 2D view until restoration. Offscreen and hidden pages stop submitting frames. Teardown releases the worker or the direct renderer and listeners.
+- assets/js/core-worker.js renders in an OffscreenCanvas where available, with one frame in flight. A missing initialization or frame response allows one bounded retry before moving to a fresh direct WebGL canvas. Context loss and sustained low quality use temporary 2D projection until recovery. Without WebGL, 2D remains interactive. Offscreen and hidden pages stop submitting frames. Teardown releases the worker or the direct renderer and listeners.
 - Low, balanced, high and ultra use 40, 64, 96 and 128 radial segments. Pixel density is capped at 1.5 and resolution has a per-tier ceiling. Sustained slow frames lower quality before switching to the canvas projection. Recovery requires a longer fast interval.
 - assets/preview.jpg is only for social metadata. assets/quantum.webp is a still of the assembled model that covers startup until the first rendered frame. All interaction and animation use live geometry or the Canvas 2D projection.
 - The Chrome suite checks both palettes, internal links, responsive menus, details panels, reduced motion, stage selection, reversal, context restoration, pausing, disabled JavaScript, missing WebGL and desktop axe results. Screenshots are in the ignored artifacts directory.
 
-## Production refinement
+## V6 production refinement
 
 See the [production audit](PRODUCTION-AUDIT.md) for the current before-and-after measurements, limitations and regression coverage. The following sections document earlier releases.
 
