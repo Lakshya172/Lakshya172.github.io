@@ -1,5 +1,9 @@
-import { core, illustration } from "./core.js";
-import { workflows } from "./workflow.js";
+const revision = new URL(import.meta.url).search;
+/** @type {[typeof import("./core.js"), typeof import("./workflow.js")]} */
+const [{ core, illustration }, { workflows }] = await Promise.all([
+  import("./core.js" + revision),
+  import("./workflow.js" + revision),
+]);
 /** @typedef {import("./core.js").Scene} Scene */
 
 /** @param {HTMLElement} stage */
@@ -32,45 +36,127 @@ export function mount(
   const memory = Number(
     "deviceMemory" in navigator ? navigator.deviceMemory : 8,
   );
-  const ceiling = cores <= 2 ? 0 : mobile || memory <= 4 || cores <= 6 ? 1 : 3;
+  const ceiling =
+    memory <= 2 || cores <= 2 ? 0 : mobile || memory <= 4 || cores <= 6 ? 1 : 3;
   const material = document.querySelector(".material");
   const events = new AbortController(),
     opts = { signal: events.signal };
-  const canvas = document.createElement("canvas");
+  let canvas = document.createElement("canvas");
   const backup = document.createElement("canvas");
   /** @type {Worker|undefined} */
   let worker;
   let busy = false;
-  // Leave the startup still in place until a frame has actually been drawn.
-  let drawn = false;
+  let initializing = false,
+    retries = 0,
+    deadline = 0,
+    watchdog = 0,
+    recovery = 0;
+  /** @type {WebGL2RenderingContext | null} */
+  let gl = null;
+  let directEvents = new AbortController();
+  /** @type {WebGLContextAttributes} */
+  const options = {
+    alpha: true,
+    depth: true,
+    antialias: true,
+    powerPreference: "low-power",
+  };
+
   function reveal() {
-    if (!drawn) {
-      drawn = true;
-      stage.dataset.drawn = "";
-    }
+    // Swap only after the replacement produces a frame.
+    if (stage.firstChild !== surface) stage.replaceChildren(surface);
+    if (!stage.hasAttribute("data-drawn")) stage.dataset.drawn = "";
   }
-  if (
-    typeof Worker !== "undefined" &&
-    typeof canvas.transferControlToOffscreen === "function"
-  ) {
+  function watch() {
+    watchdog = 0;
+    if (!worker || (!initializing && !busy)) return;
+    const left = deadline - performance.now();
+    if (left > 0) watchdog = window.setTimeout(watch, left);
+    else if (visible && !document.hidden) retry();
+  }
+  /** @param {number} ms */
+  function arm(ms) {
+    deadline = performance.now() + ms;
+    if (!watchdog) watchdog = window.setTimeout(watch, ms);
+  }
+  function stopWorker() {
+    clearTimeout(watchdog);
+    watchdog = 0;
+    worker?.terminate();
+    worker = undefined;
+    initializing = busy = false;
+  }
+  function retry() {
+    stopWorker();
+    if (retries++ === 0) startWorker();
+    else direct();
+  }
+  function startWorker() {
+    if (typeof Worker === "undefined" || !canvas.transferControlToOffscreen)
+      return direct();
+    const url = new URL("./core-worker.js", import.meta.url);
+    url.search = new URL(import.meta.url).search;
     try {
-      const workerURL = new URL("./core-worker.js", import.meta.url);
-      workerURL.search = new URL(import.meta.url).search;
-      worker = new Worker(workerURL, {
-        type: "module",
-      });
+      const active = new Worker(url, { type: "module" });
+      worker = active;
+      canvas = document.createElement("canvas");
+      initializing = true;
+      active.onerror = (event) => {
+        event.preventDefault();
+        if (worker === active) retry();
+      };
+      active.onmessageerror = () => {
+        if (worker === active) retry();
+      };
+      active.onmessage = ({ data }) => {
+        if (worker !== active) return;
+        if (data === "ready") {
+          busy = initializing = false;
+          clearTimeout(watchdog);
+          watchdog = 0;
+          connect();
+        } else if (data === "lost") {
+          busy = false;
+          fallback("context");
+        } else if (data === "failed") {
+          direct();
+        } else if (data === "drawn" && busy) {
+          busy = false;
+          reveal();
+          if (dirty) invalidate();
+        }
+      };
+      const transfer = canvas.transferControlToOffscreen();
+      active.postMessage(transfer, [transfer]);
+      arm(3500);
     } catch {
-      /* use main-thread rendering */
+      direct();
     }
   }
-  const gl = worker
-    ? null
-    : canvas.getContext("webgl2", {
-        alpha: true,
-        depth: true,
-        antialias: true,
-        powerPreference: "low-power",
-      });
+
+  function direct() {
+    stopWorker();
+    directEvents.abort();
+    directEvents = new AbortController();
+    const signal = directEvents.signal;
+    // Transferred canvases cannot be reused for a main-thread context.
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    canvas = document.createElement("canvas");
+    canvas.addEventListener(
+      "webglcontextlost",
+      (e) => {
+        e.preventDefault();
+        fallback("context");
+      },
+      { signal },
+    );
+    canvas.addEventListener("webglcontextrestored", () => connect(), {
+      signal,
+    });
+    gl = canvas.getContext("webgl2", options);
+    if (gl) connect();
+    else fallback("unsupported");
+  }
   const theme = () =>
     Number(document.documentElement.dataset.theme === "light");
   /** @type {Scene} */
@@ -100,6 +186,7 @@ export function mount(
     startY = 0,
     pointer = -1,
     moved = false,
+    tapped = false,
     samples = 0,
     missed = 0,
     elapsed = 0,
@@ -110,9 +197,9 @@ export function mount(
   let surface = backup;
   let renderer = illustration(backup);
   function resize() {
-    if (!width || (worker && surface === backup && !surface.isConnected))
-      return;
-    const scale = surface === backup ? 1 : [0.86, 1.1, 1.45, 1.75][state.level];
+    if (!width || initializing) return;
+    const scale =
+      surface === backup ? 1.2 : [0.86, 1.1, 1.45, 1.75][state.level];
     const size = Math.max(
       1,
       Math.round(
@@ -136,31 +223,61 @@ export function mount(
       material.dataset.tier = stage.dataset.quality;
     invalidate();
   }
-  function connect(forceFallback = false) {
+  /** @param {"context"|"performance"|"unsupported"} reason */
+  function fallback(reason) {
+    clearTimeout(recovery);
     renderer.dispose();
     surface = backup;
     renderer = illustration(backup);
-    if (worker && !forceFallback) {
-      surface = canvas;
+    stage.dataset.fallback = reason;
+    stage.dataset.renderer = "2d";
+    if (reason !== "unsupported") {
+      recovery = window.setTimeout(
+        () => {
+          recovery = 0;
+          if (reason === "context") direct();
+          else if (visible && !document.hidden) connect();
+        },
+        reason === "context" ? 4500 : 15000,
+      );
+    }
+    resize();
+    reset();
+  }
+  function connect() {
+    clearTimeout(recovery);
+    recovery = 0;
+    delete stage.dataset.fallback;
+    renderer.dispose();
+    surface = canvas;
+    if (worker) {
       renderer = {
         dispose() {},
         draw(scene) {
           busy = true;
+          arm(1800);
           worker?.postMessage(scene);
         },
       };
-    } else if (gl && !forceFallback) {
+    } else if (gl) {
       try {
         renderer = core(gl);
-        surface = canvas;
-      } catch (error) {
-        console.warn(error);
+      } catch {
+        fallback("unsupported");
+        return;
       }
     }
-    stage.replaceChildren(surface);
+    stage.dataset.renderer = worker ? "worker" : "direct";
+    cooldown = performance.now() + 1300;
     resize();
+    reset();
   }
   function reset() {
+    if (visible && !document.hidden) {
+      if ((busy || initializing) && !watchdog) arm(initializing ? 3500 : 1800);
+      if (!recovery && stage.dataset.fallback === "performance")
+        return connect();
+    }
     last = due = elapsed = missed = samples = slow = fast = 0;
     cancelAnimationFrame(frame);
     frame = 0;
@@ -175,7 +292,7 @@ export function mount(
   }
   /** @param {number} delta */
   function measure(delta) {
-    if (surface === backup || !delta || last < cooldown) return;
+    if (!delta || delta > 250 || last < cooldown) return;
     elapsed += Math.min(250, delta);
     if (delta > 38) missed++;
     samples++;
@@ -189,8 +306,8 @@ export function mount(
       cooldown = last + 3000;
       resize();
       slow = 0;
-    } else if (slow >= 3 && state.level === 0 && average > 42) {
-      connect(true);
+    } else if (slow >= 3 && state.level === 0 && average > 52) {
+      fallback("performance");
       slow = 0;
     } else if (fast >= 7 && state.level < ceiling) {
       state.level++;
@@ -219,12 +336,14 @@ export function mount(
     const delta = last ? now - last : 0;
     // Static inspection has no ongoing simulation. Wake on the next input.
     const resting = open && travel === 1 && !running && settle > 1.2;
-    if (!still && !resting) frame = requestAnimationFrame(draw);
+    if (initializing) return;
+    const moving = !reduced.matches && travel !== Number(open);
+    if ((!still || moving) && !resting) frame = requestAnimationFrame(draw);
     if (resting && !dirty) {
       last = due = 0;
       return;
     }
-    if (worker && !surface.isConnected) return;
+
     const interacting = now < interactingUntil;
     const interval = 1000 / (interacting || surface === backup ? 30 : 60);
     if (surface === canvas && busy) return;
@@ -232,15 +351,21 @@ export function mount(
     // An early invalidation is a redraw, not a reason to skip the next frame.
     if (!due || now - due >= interval) due = now + interval;
     else if (now >= due - 1) due += interval;
-    if (!still && !dirty && last >= interactingUntil) measure(delta);
+    if (surface !== backup && !still && !dirty && last >= interactingUntil) {
+      measure(delta);
+      // A performance fallback resets timing and schedules its own first frame.
+      if (surface === backup) return;
+    }
     last = now;
     dirty = false;
 
     const dt = Math.min(delta, 65) * 0.001;
     const ease = still ? 1 : 1 - Math.exp(-dt * 8);
     // One continuous coordinate. Reversing changes direction only, never pose.
-    if (reduced.matches) travel = Number(open);
-    else if (!paused) {
+    if (reduced.matches) {
+      travel = Number(open);
+      speed = 0;
+    } else if (moving) {
       // Ease the velocity through zero on an interrupted reveal.
       speed += ((open ? 1 : -1) - speed) * (1 - Math.exp(-dt * 22));
       travel = Math.max(0, Math.min(1, travel + speed * dt));
@@ -276,7 +401,7 @@ export function mount(
     }
     state.day += (theme() - state.day) * ease;
     renderer.draw(state);
-    if (!worker || surface === backup) reveal();
+    if (surface === backup || !worker) reveal();
   }
   /** @param {number} value */
   function highlight(value) {
@@ -284,7 +409,9 @@ export function mount(
     const flow = workflows[mode?.selectedIndex || 0];
     steps.forEach((button, i) => {
       if (button.textContent !== flow[i][0]) button.textContent = flow[i][0];
-      button.setAttribute("aria-pressed", String(i === index));
+      const pressed = String(i === index);
+      if (button.getAttribute("aria-pressed") !== pressed)
+        button.setAttribute("aria-pressed", pressed);
     });
     if (explanation) explanation.textContent = flow[index][1];
     invalidate();
@@ -314,7 +441,7 @@ export function mount(
   }
   function toggle() {
     open = !open;
-    if (paused || reduced.matches) {
+    if (reduced.matches) {
       travel = Number(open);
       speed = 0;
     }
@@ -322,7 +449,7 @@ export function mount(
     explore.setAttribute("aria-expanded", String(open));
     explore.textContent = open ? "Close" : "Explore Quantum Core";
     if (open) {
-      if (travel === 0 || paused || reduced.matches) start();
+      if (index < 0 || travel === 0 || paused || reduced.matches) start();
     } else {
       figure?.removeAttribute("data-ready");
     }
@@ -338,11 +465,21 @@ export function mount(
     );
     reset();
   }
+  try {
+    paused = localStorage.getItem("portfolio-core-paused") === "true";
+  } catch {
+    /* Storage is optional. */
+  }
   pause.addEventListener(
     "click",
     () => {
       paused = !paused;
       sync();
+      try {
+        localStorage.setItem("portfolio-core-paused", String(paused));
+      } catch {
+        /* Keep the in-memory preference. */
+      }
     },
     opts,
   );
@@ -389,6 +526,7 @@ export function mount(
   stage.addEventListener(
     "pointerdown",
     (e) => {
+      tapped = false;
       if (!e.isPrimary || e.button !== 0) {
         pointer = -1;
         return;
@@ -422,19 +560,27 @@ export function mount(
   stage.addEventListener(
     "pointerup",
     (e) => {
-      if (
+      tapped =
         e.pointerId === pointer &&
         !moved &&
-        Math.hypot(e.clientX - startX, e.clientY - startY) < 8
-      )
-        toggle();
+        Math.hypot(e.clientX - startX, e.clientY - startY) < 8;
       pointer = -1;
+    },
+    opts,
+  );
+  // Let touch hit testing finish before changing the workflow layout.
+  stage.addEventListener(
+    "click",
+    () => {
+      if (tapped) toggle();
+      tapped = false;
     },
     opts,
   );
   stage.addEventListener(
     "pointercancel",
     () => {
+      tapped = false;
       pointer = -1;
     },
     opts,
@@ -444,22 +590,6 @@ export function mount(
     () => {
       ax = ay = 0;
       if (open && !running && !paused && !reduced.matches) invalidate();
-    },
-    opts,
-  );
-  canvas.addEventListener(
-    "webglcontextlost",
-    (e) => {
-      e.preventDefault();
-      connect(true);
-    },
-    opts,
-  );
-  canvas.addEventListener(
-    "webglcontextrestored",
-    () => {
-      connect();
-      reset();
     },
     opts,
   );
@@ -476,33 +606,7 @@ export function mount(
     reset();
   });
   controls.hidden = false;
-  if (worker) {
-    const fail = () => {
-      worker?.terminate();
-      worker = undefined;
-      busy = false;
-      connect(true);
-    };
-    worker.onerror = fail;
-    worker.onmessage = ({ data }) => {
-      busy = false;
-      if (data === "ready") {
-        connect();
-        reset();
-      } else if (data === "lost") connect(true);
-      else if (data === "failed") fail();
-      else {
-        reveal();
-        if (dirty) invalidate();
-      }
-    };
-    try {
-      const transfer = canvas.transferControlToOffscreen();
-      worker.postMessage(transfer, [transfer]);
-    } catch {
-      fail();
-    }
-  } else connect();
+  startWorker();
   panel.hidden = true;
   explore.textContent = "Explore Quantum Core";
   explore.setAttribute("aria-expanded", "false");
@@ -512,7 +616,9 @@ export function mount(
   visibility.observe(stage);
   return () => {
     events.abort();
-    worker?.terminate();
+    stopWorker();
+    clearTimeout(recovery);
+    directEvents.abort();
     cancelAnimationFrame(frame);
     bounds.disconnect();
     visibility.disconnect();

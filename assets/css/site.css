@@ -1,12 +1,12 @@
 @font-face {
   font-family: Manrope;
-  src: url(../fonts/manrope.woff2);
+  src: url(../fonts/manrope.woff2?v=42db2154a4b4);
   font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
   font-family: Plex;
-  src: url(../fonts/plex.woff2);
+  src: url(../fonts/plex.woff2?v=42db2154a4b4);
   font-display: swap;
 }
 :root {
@@ -509,17 +509,15 @@ strong {
   header .bar nav {
     display: none;
   }
-  header:has(#menu:not([hidden])) .bar nav {
+  /* The closed mobile menu has no transition. Leave it out of layout. */
+  header:has(#menu[aria-expanded="true"]) .bar nav {
     display: flex;
-    visibility: hidden;
     transition: none;
     position: absolute;
     top: 100%;
     left: 0;
     padding: 24px 5.5%;
     background: var(--surface);
-  }
-  header:has(#menu[aria-expanded="true"]) .bar nav {
     visibility: visible;
   }
   .hero {
@@ -979,10 +977,10 @@ footer h2 {
   --edge: #c8e3ff70;
   --action: #195bc5;
   --on-accent: #071724;
-  --field: url(../matte/deep.webp);
+  --field: url(../matte/deep.webp?v=42db2154a4b4);
 }
 :root[data-theme="light"] {
-  --field: url(../matte/paper.webp);
+  --field: url(../matte/paper.webp?v=42db2154a4b4);
   --bg: #eff5fc;
   --ink: #08182c;
   --body: #213751;
@@ -1019,12 +1017,12 @@ body {
   background: var(--field) center/100% 100%;
 }
 .material b {
-  background-image: url(../matte/veil.webp);
+  background-image: url(../matte/veil.webp?v=42db2154a4b4);
   opacity: 0.45;
 }
 .material:after {
   content: "";
-  background: url(../matte/tooth.webp);
+  background: url(../matte/tooth.webp?v=42db2154a4b4);
   opacity: 0.093;
 }
 [data-theme="light"] .material:after {
@@ -1056,7 +1054,9 @@ body {
 }
 @keyframes approach {
   from {
-    transform: perspective(1200px) translateY(28px) rotateX(3deg);
+    transform: perspective(1100px)
+      translate3d(0, var(--rise, 22px), var(--recede, -24px))
+      rotateX(var(--tilt, 2deg));
   }
   to {
     opacity: 1;
@@ -1074,7 +1074,22 @@ body {
     animation-play-state: paused;
   }
   html:not(.quiet) .arriving {
-    animation: approach 550ms var(--ease) both;
+    animation: approach 540ms cubic-bezier(0.18, 0.7, 0.22, 1) both;
+  }
+  html:not(.quiet) .arriving:is(.entry:nth-child(even), .lab) {
+    animation-delay: 45ms;
+  }
+  @media (max-width: 880px), (pointer: coarse) {
+    .arriving {
+      --rise: 12px;
+      --recede: -10px;
+      --tilt: 1deg;
+    }
+  }
+  body:has(.material:is([data-tier="low"], [data-tier="fallback"])) .arriving {
+    --rise: 8px;
+    --recede: -4px;
+    --tilt: 0deg;
   }
 }
 .still {
@@ -1448,10 +1463,10 @@ footer {
     display: none;
   }
   .material > div {
-    background: url(../matte/slate.webp) center/cover;
+    background: url(../matte/slate.webp?v=42db2154a4b4) center/cover;
   }
   [data-theme="light"] .material > div {
-    background-image: url(../matte/mist.webp);
+    background-image: url(../matte/mist.webp?v=42db2154a4b4);
   }
 }
 
@@ -1477,6 +1492,9 @@ summary,
   100% {
     transform: translate3d(0, calc(0.8 * var(--depth, 5%)), 0);
   }
+}
+.material[data-tier="balanced"] {
+  --depth: 3%;
 }
 .material[data-tier="low"] {
   --depth: 2%;
@@ -1558,7 +1576,7 @@ header::before {
 }
 @media (max-width: 740px) {
   [data-theme="light"] header::before {
-    background-image: url(../matte/mist.webp);
+    background-image: url(../matte/mist.webp?v=42db2154a4b4);
   }
 }
 header.compact::before {
@@ -1566,7 +1584,8 @@ header.compact::before {
 }
 @media (max-width: 740px) {
   header::before {
-    background: var(--bg) url(../matte/slate.webp) center top / 118vw 118vh;
+    background: var(--bg) url(../matte/slate.webp?v=42db2154a4b4) center top /
+      118vw 118vh;
     mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
   }
 }
@@ -1708,8 +1727,7 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
 /* Only defer distant content on unanchored pages. Fragment navigation
    needs exact offsets, even when the target is several screens away. */
 @supports (content-visibility: auto) {
-  html:not(:has(:target))
-    :is(.overview, .feature, .case, .block, footer) {
+  html:not(:has(:target)) :is(.overview, .feature, .case, .block, footer) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--reserve, 600px);
   }
@@ -1723,6 +1741,14 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   }
   .feature {
     --reserve: 540px;
+  }
+  /* Keep the first two diagrams ready for a swipe. On more distant
+     projects, let the browser defer text and graphics independently. */
+  @media (max-width: 880px) {
+    html:not(:has(:target)) .feature:nth-of-type(n + 3) > :is(div, .lab) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 440px;
+    }
   }
   .case {
     --reserve: 1690px;
@@ -1914,17 +1940,22 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   content: "";
   position: absolute;
   inset: 0;
-  background: url(../quantum.webp) center / contain no-repeat;
+  background: url(../quantum.webp?v=42db2154a4b4) center / contain no-repeat;
   pointer-events: none;
 }
 .quantum .stage {
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
 }
+.quantum canvas,
+.theme svg {
+  pointer-events: none;
+}
 .quantum .stage:active {
   cursor: grabbing;
 }
 .quantum figcaption {
+  contain: layout;
   container-type: inline-size;
   inset: 0;
   align-items: flex-end;
@@ -2044,7 +2075,92 @@ header.compact:has(#menu[aria-expanded="true"]) nav a {
   .quantum[data-ready] .explanation {
     animation: arrive 0.28s var(--ease) backwards;
   }
+  /* These absolute overlays only enter after the rings separate. */
   .quantum:not([data-ready]) :is(.layers, .explanation) {
-    visibility: hidden;
+    display: none;
+  }
+}
+
+/* Keep appearance controls reachable when the full bar folds away. */
+.preferences {
+  display: none;
+}
+header:has(#menu[aria-expanded="true"]) .bar nav {
+  max-height: calc(100dvh - var(--bar-height) - 14px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+header.compact:has(#menu[aria-expanded="true"]) .preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.preferences button {
+  min-height: 40px;
+  font-size: 13px;
+  text-align: left;
+}
+.preferences [aria-pressed="true"] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (pointer: coarse) {
+  .quantum :is(button, select) {
+    min-height: 38px;
+  }
+  .quantum .layers button {
+    min-height: 0;
+  }
+  .quantum .explanation {
+    bottom: max(45px, 11%);
+  }
+  #nav-links a {
+    min-height: 32px;
+  }
+}
+/* Leave room for the sticky controls when centring a model on short screens. */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --bar-height: 52px;
+    scroll-padding-top: 56px;
+  }
+  .bar {
+    min-height: var(--bar-height);
+    padding-block: 4px;
+  }
+  .hero .quantum {
+    width: min(100%, max(258px, 100svh - 64px));
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+/* CSS text magnification can shrink available space without a media change. */
+@media (min-width: 741px) {
+  header {
+    container-type: inline-size;
+  }
+  @container (max-width: 740px) {
+    .bar {
+      width: 95%;
+    }
+    .brand span {
+      display: none;
+    }
+    .bar nav,
+    .tools {
+      gap: 10px;
+    }
+    .bar .small {
+      padding-inline: 10px;
+      gap: 8px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preferences #nav-motion {
+    display: none;
   }
 }
